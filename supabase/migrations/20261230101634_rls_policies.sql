@@ -325,7 +325,7 @@ CREATE POLICY "user_badges_select_all" ON user_badges
   FOR SELECT USING (true);
 
 CREATE POLICY "user_badges_admin" ON user_badges
-  FOR INSERT USING (is_admin(auth.uid()));
+  FOR INSERT WITH CHECK (is_admin(auth.uid()));
 
 -- ============================================================
 -- AUDIT LOGS POLICIES

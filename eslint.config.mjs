@@ -1,8 +1,7 @@
-/** @type {import('eslint').Linter.Config[]} */
-const eslintConfig = [
-  {
-    rules: {},
-  },
-];
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
 
-export default eslintConfig;
+export default defineConfig([
+  ...nextVitals,
+  globalIgnores([".next/**", ".cache/**", "playwright-report/**", "test-results/**", "next-env.d.ts"]),
+]);

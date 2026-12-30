@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
@@ -49,12 +49,22 @@ export default function StartupPublicProfile({
   const [liked, setLiked] = useState(initialLiked);
   const [bookmarked, setBookmarked] = useState(initialBookmarked);
   const supabase = createClient();
+  const startupId = String(startup.id);
+
+  useEffect(() => {
+    if (!currentUserId || isOwner) return;
+    void fetch("/api/analytics/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event_name: "startup_view", entity_id: startupId }),
+    }).catch(() => undefined);
+  }, [currentUserId, isOwner, startupId]);
 
   const founder = startup.founder as Record<string, unknown>;
   const members = (startup.members as Record<string, unknown>[]) ?? [];
   const healthScores = (startup.health_scores as Record<string, unknown>[])?.[0] ?? null;
   const aiAnalysis = pitch
-    ? ((pitch.ai_analysis as Record<string, unknown>[])?.[0] ?? null)
+    ? ((pitch.ai_analysis as Record<string, unknown>) ?? null)
     : null;
 
   async function toggleLike() {

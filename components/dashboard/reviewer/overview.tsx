@@ -15,37 +15,39 @@ import { getInitials, formatRelativeTime } from "@/lib/utils";
 interface ReviewerOverviewProps {
   assignedPitches: Array<Record<string, unknown>>;
   completedReviews: Array<Record<string, unknown>>;
+  now: number;
 }
 
-function getUrgencyColor(submittedAt: string | undefined) {
+function getUrgencyColor(submittedAt: string | undefined, now: number) {
   if (!submittedAt) return "text-muted-foreground";
-  const hours = (Date.now() - new Date(submittedAt).getTime()) / (1000 * 60 * 60);
+  const hours = (now - new Date(submittedAt).getTime()) / (1000 * 60 * 60);
   if (hours > 48) return "text-red-600";
   if (hours > 24) return "text-amber-600";
   return "text-muted-foreground";
 }
 
-function getUrgencyLabel(submittedAt: string | undefined) {
+function getUrgencyLabel(submittedAt: string | undefined, now: number) {
   if (!submittedAt) return null;
-  const hours = (Date.now() - new Date(submittedAt).getTime()) / (1000 * 60 * 60);
+  const hours = (now - new Date(submittedAt).getTime()) / (1000 * 60 * 60);
   if (hours > 48) return { label: "Overdue", color: "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300" };
   if (hours > 24) return { label: "Due soon", color: "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300" };
   return null;
 }
 
-export function ReviewerOverview({ assignedPitches, completedReviews }: ReviewerOverviewProps) {
-  const assigned = assignedPitches.filter((p) => p.status === "assigned");
+export function ReviewerOverview({ assignedPitches, completedReviews, now }: ReviewerOverviewProps) {
+  const assigned = assignedPitches.filter((p) => p.status !== "under_review");
   const inReview = assignedPitches.filter((p) => p.status === "under_review");
   const total = assignedPitches.length;
   const nextPitch = assignedPitches[0];
   const overduePitches = assignedPitches.filter(p => {
-    const hours = (Date.now() - new Date(p.submitted_at as string || p.created_at as string || 0).getTime()) / (1000 * 60 * 60);
+    const hours = (now - new Date(p.submitted_at as string || p.created_at as string || 0).getTime()) / (1000 * 60 * 60);
     return hours > 48;
   });
 
   // Simple streak: consecutive days with completed reviews
   const weeklyTarget = 5;
-  const weekProgress = Math.min(completedReviews.length, weeklyTarget);
+  const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
+  const weekProgress = Math.min(completedReviews.filter((review) => Date.parse(String(review.created_at)) >= weekAgo).length, weeklyTarget);
 
   return (
     <div className="space-y-6">
@@ -185,7 +187,7 @@ export function ReviewerOverview({ assignedPitches, completedReviews }: Reviewer
                 {assignedPitches.slice(0, 5).map((pitch, idx) => {
                   const startup = pitch.startups as Record<string, string>;
                   const submittedAt = pitch.submitted_at as string || pitch.created_at as string;
-                  const urgency = getUrgencyLabel(submittedAt);
+                  const urgency = getUrgencyLabel(submittedAt, now);
                   return (
                     <div key={pitch.id as string} className="flex items-center gap-3">
                       {idx === 0 && (
@@ -209,7 +211,7 @@ export function ReviewerOverview({ assignedPitches, completedReviews }: Reviewer
                           <span>·</span>
                           <span>{startup?.industry}</span>
                           {submittedAt && (
-                            <><span>·</span><span className={getUrgencyColor(submittedAt)}>{formatRelativeTime(submittedAt)}</span></>
+                            <><span>·</span><span className={getUrgencyColor(submittedAt, now)}>{formatRelativeTime(submittedAt, now)}</span></>
                           )}
                         </div>
                       </div>

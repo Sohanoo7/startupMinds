@@ -1,4 +1,4 @@
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { FounderInvestorsPage } from "@/components/dashboard/founder/investors-page";
 
@@ -19,10 +19,9 @@ export default async function FounderInvestorsRoute() {
     return <FounderInvestorsPage startup={null} matches={[]} />;
   }
 
-  const admin = createAdminClient();
 
   // Step 1: fetch matches — filter is_dismissed in JS to avoid boolean coercion issues
-  const { data: allMatches, error: matchError } = await admin
+  const { data: allMatches, error: matchError } = await supabase
     .from("startup_matches")
     .select("id, compatibility_score, match_reasons, ai_explanation, investor_id, is_dismissed")
     .eq("startup_id", startup.id)
@@ -38,16 +37,16 @@ export default async function FounderInvestorsRoute() {
 
   // Step 2: fetch investor profiles
   const invIds = [...new Set(rawMatches.map((m) => m.investor_id as string).filter(Boolean))];
-  const { data: investors } = await admin
+  const { data: investors } = await supabase
     .from("investors")
     .select("id, user_id, organization, organization_type, min_ticket_size, max_ticket_size, preferred_sectors, preferred_stages, investment_thesis, is_verified")
     .in("id", invIds);
 
   // Step 3: fetch user profiles
   const userIds = [...new Set((investors ?? []).map((i) => i.user_id as string).filter(Boolean))];
-  const { data: userProfiles } = await admin
+  const { data: userProfiles } = await supabase
     .from("users")
-    .select("id, full_name, avatar_url, email, location")
+    .select("id, full_name, avatar_url, location")
     .in("id", userIds);
 
   const investorMap = Object.fromEntries((investors ?? []).map((i) => [i.id, i]));

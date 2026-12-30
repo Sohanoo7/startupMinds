@@ -23,7 +23,7 @@ const schema = z.object({
   description: z.string().min(50, "Provide a description of at least 50 characters"),
   stage: z.enum(["idea", "pre_seed", "seed", "series_a", "series_b", "series_c", "growth", "ipo_ready"]),
   industry: z.string().min(1, "Industry is required"),
-  country: z.string().default("India"),
+  country: z.string().trim().min(1, "Enter a country"),
   city: z.string().optional(),
   website: z.string().url("Invalid URL").optional().or(z.literal("")),
   dpiit_number: z.string().optional(),

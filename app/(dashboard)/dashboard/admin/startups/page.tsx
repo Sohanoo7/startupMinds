@@ -26,7 +26,7 @@ export default async function AdminStartupsPage() {
     .from("startups")
     .select(`
       id, name, tagline, stage, industry, is_verified, is_featured, created_at,
-      founder:users!startups_founder_id_fkey(full_name, email),
+      founder:users!startups_founder_id_fkey(full_name),
       pitches(id, status),
       health_scores:startup_health_scores(overall_score)
     `)

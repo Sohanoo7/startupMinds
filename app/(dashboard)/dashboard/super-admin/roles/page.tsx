@@ -14,7 +14,7 @@ export default async function SuperAdminRoles() {
 
   const [{ data: customRoles }, { data: admins }] = await Promise.all([
     supabase.from("custom_roles").select("*, users!created_by(full_name)").order("created_at", { ascending: false }),
-    supabase.from("users").select("id, full_name, email, role").in("role", ["sub_admin", "super_admin", "reviewer"]),
+    supabase.rpc("admin_user_directory"),
   ]);
 
   return <SuperAdminRolesPage customRoles={customRoles ?? []} admins={admins ?? []} />;

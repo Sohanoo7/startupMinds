@@ -56,7 +56,7 @@ export function LeaderboardPage({ initialStartups }: LeaderboardPageProps) {
 
   async function fetchLeaderboard(newType = type, newIndustry = industry, newStage = stage) {
     setLoading(true);
-    const { data } = await supabase.rpc("get_startup_leaderboard", {
+    const { data } = await supabase.rpc("rank_startups", {
       p_type: newType,
       p_industry: newIndustry || null,
       p_stage: newStage || null,

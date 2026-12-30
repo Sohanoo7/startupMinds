@@ -19,9 +19,6 @@ export async function POST(req: NextRequest) {
     const { data: score, error } = await supabase.rpc("compute_startup_health_score", { p_startup_id: startup_id });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-    // Update the startup's health_score column
-    await supabase.from("startups").update({ health_score: score }).eq("id", startup_id);
-
     return NextResponse.json({ score });
   } catch (e) {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

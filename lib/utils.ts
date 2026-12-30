@@ -26,10 +26,9 @@ export function formatDate(date: string | Date): string {
   }).format(new Date(date));
 }
 
-export function formatRelativeTime(date: string | Date): string {
-  const now = new Date();
+export function formatRelativeTime(date: string | Date, now = Date.now()): string {
   const then = new Date(date);
-  const diffMs = now.getTime() - then.getTime();
+  const diffMs = now - then.getTime();
   const diffSecs = Math.floor(diffMs / 1000);
   const diffMins = Math.floor(diffSecs / 60);
   const diffHours = Math.floor(diffMins / 60);

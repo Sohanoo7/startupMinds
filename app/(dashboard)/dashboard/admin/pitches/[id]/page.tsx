@@ -33,14 +33,13 @@ export default async function AdminPitchDetailPage({
       *,
       startup:startups(
         *,
-        founder:users!startups_founder_id_fkey(id, full_name, email, avatar_url)
+        founder:users!startups_founder_id_fkey(id, full_name, avatar_url)
       ),
       reviews:pitch_reviews(
         *,
         reviewer:users!pitch_reviews_reviewer_id_fkey(id, full_name, avatar_url)
       ),
-      ai_analysis:ai_analyses(*),
-      versions:pitch_versions(id, version_number, created_at, change_summary)
+      versions:pitch_versions(id, version, created_at, change_summary)
     `)
     .eq("id", id)
     .single();

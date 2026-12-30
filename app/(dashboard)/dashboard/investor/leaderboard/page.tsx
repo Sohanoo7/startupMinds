@@ -10,7 +10,7 @@ export default async function InvestorLeaderboard() {
   if (!user) redirect("/login");
 
   const { data: startups } = await supabase
-    .rpc("get_startup_leaderboard", { p_type: "health_score", p_limit: 50 });
+    .rpc("rank_startups", { p_type: "health_score", p_limit: 50 });
 
   return <LeaderboardPage initialStartups={startups ?? []} />;
 }

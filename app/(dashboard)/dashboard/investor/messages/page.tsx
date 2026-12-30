@@ -1,19 +1,20 @@
 export const dynamic = "force-dynamic";
 
 import { redirect } from "next/navigation";
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import MessagingPage from "@/components/messaging/messaging-page";
 
-export default async function InvestorMessagesPage() {
+export default async function InvestorMessagesPage({ searchParams }: { searchParams: Promise<{ conversation?: string }> }) {
+  const { conversation } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
   const { data: conversations } = await supabase
     .from("conversations")
-    .select("id, participant_ids, updated_at, created_at")
+    .select("id, participant_ids, last_message_at, created_at")
     .contains("participant_ids", [user.id])
-    .order("updated_at", { ascending: false });
+    .order("last_message_at", { ascending: false });
 
   if (!conversations?.length) {
     return <MessagingPage conversations={[]} currentUserId={user.id} />;
@@ -25,8 +26,7 @@ export default async function InvestorMessagesPage() {
     )
   )];
 
-  const admin = createAdminClient();
-  const { data: profiles } = await admin
+  const { data: profiles } = await supabase
     .from("users")
     .select("id, full_name, avatar_url, role")
     .in("id", otherUserIds);
@@ -56,5 +56,5 @@ export default async function InvestorMessagesPage() {
     };
   });
 
-  return <MessagingPage conversations={hydratedConversations} currentUserId={user.id} />;
+  return <MessagingPage conversations={hydratedConversations} currentUserId={user.id} initialConversationId={conversation} />;
 }

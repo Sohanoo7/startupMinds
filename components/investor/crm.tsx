@@ -13,6 +13,7 @@ import { getInitials, formatRelativeTime } from "@/lib/utils";
 import { toast } from "sonner";
 import type { CRMStage } from "@/types";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 const CRM_STAGES: { value: CRMStage; label: string; color: string }[] = [
   { value: "interested", label: "Interested", color: "bg-blue-100 text-blue-700" },
@@ -34,7 +35,9 @@ export function InvestorCRM({ records, investorId }: InvestorCRMProps) {
   const [search, setSearch] = useState("");
   const [stageFilter, setStageFilter] = useState<string>("all");
   const [localRecords, setLocalRecords] = useState(records);
+  const [opening, setOpening] = useState<string | null>(null);
   const supabase = createClient();
+  const router = useRouter();
 
   const filtered = localRecords.filter((r) => {
     const startup = r.startups as Record<string, string>;
@@ -44,11 +47,26 @@ export function InvestorCRM({ records, investorId }: InvestorCRMProps) {
   });
 
   async function updateStage(recordId: string, stage: CRMStage) {
-    await supabase.from("crm_records").update({ stage }).eq("id", recordId);
+    const { error } = await supabase.from("crm_records").update({ stage }).eq("id", recordId);
+    if (error) { toast.error("Could not update the pipeline stage"); return; }
     setLocalRecords((prev) =>
       prev.map((r) => (r.id === recordId ? { ...r, stage } : r))
     );
     toast.success("Pipeline stage updated");
+  }
+
+  async function openDealRoom(startupId: string) {
+    setOpening(startupId);
+    try {
+      const { data, error } = await supabase.rpc("open_deal_room", { p_startup_id: startupId });
+      if (error || !data) {
+        toast.error(error?.message ?? "Could not open the deal room");
+        return;
+      }
+      router.push(`/dashboard/investor/deal-rooms/${data}`);
+    } finally {
+      setOpening(null);
+    }
   }
 
   const stageCounts = CRM_STAGES.map((s) => ({
@@ -126,7 +144,7 @@ export function InvestorCRM({ records, investorId }: InvestorCRMProps) {
                       </div>
                       <Select
                         value={record.stage as string}
-                        onValueChange={(v) => updateStage(record.id as string, v as CRMStage)}
+                        onValueChange={(v) => { if (v) void updateStage(record.id as string, v as CRMStage); }}
                       >
                         <SelectTrigger className={`w-36 h-7 text-xs ${stageConfig?.color}`}>
                           <SelectValue />
@@ -166,6 +184,12 @@ export function InvestorCRM({ records, investorId }: InvestorCRMProps) {
 
                     {(record.notes as string) && (
                       <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{record.notes as string}</p>
+                    )}
+                    {typeof startup?.id === "string" && (
+                      <Button size="sm" variant="outline" className="mt-3" disabled={opening !== null}
+                        onClick={() => openDealRoom(startup.id as string)}>
+                        {opening === startup.id ? "Opening…" : "Open deal room"}
+                      </Button>
                     )}
                   </div>
 

@@ -9,11 +9,7 @@ export default async function FounderSettingsPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase
-    .from("users")
-    .select("*")
-    .eq("id", user.id)
-    .single();
+  const { data: profile } = await supabase.rpc("get_my_profile");
 
   const { data: notifPrefs } = await supabase
     .from("notification_preferences")

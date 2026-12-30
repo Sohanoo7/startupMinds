@@ -21,7 +21,7 @@ export default async function AdminAnalytics() {
     { count: totalEvents },
     { data: recentEvents },
   ] = await Promise.all([
-    supabase.from("users").select("*", { count: "exact", head: true }),
+    supabase.from("users").select("id", { count: "exact", head: true }),
     supabase.from("startups").select("*", { count: "exact", head: true }),
     supabase.from("pitches").select("*", { count: "exact", head: true }),
     supabase.from("pitches").select("*", { count: "exact", head: true }).eq("status", "published"),

@@ -9,8 +9,11 @@ export async function GET(req: NextRequest) {
   // Verify cron secret to prevent public invocation
   const authHeader = req.headers.get("authorization");
   const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return NextResponse.json({ error: "Reminder delivery is not configured" }, { status: 503 });
   }
 
   const adminSupabase = createAdminClient();

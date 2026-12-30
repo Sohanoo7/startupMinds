@@ -14,7 +14,7 @@ export default async function SuperAdminReviews() {
 
   const { data: reviews } = await supabase
     .from("pitch_reviews")
-    .select(`*, users!reviewer_id(full_name, email), pitches(startups(name, logo_url))`)
+    .select(`*, users!reviewer_id(full_name), pitches(startups(name, logo_url))`)
     .order("created_at", { ascending: false });
 
   return <SuperAdminReviewsPage reviews={reviews ?? []} />;

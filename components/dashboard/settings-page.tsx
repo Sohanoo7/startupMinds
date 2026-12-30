@@ -61,19 +61,16 @@ export default function SettingsPage({ profile, notifPrefs: initialPrefs }: Prop
   }
 
   async function togglePref(key: string, value: boolean) {
-    setPrefs((prev) => ({ ...prev, [key]: value }));
-    await supabase
+    const { error } = await supabase
       .from("notification_preferences")
       .update({ [key]: value })
       .eq("user_id", profile?.id as string);
+    if (error) { toast.error("Could not save the notification preference"); return; }
+    setPrefs((prev) => ({ ...prev, [key]: value }));
   }
 
   const NOTIF_PREFS = [
-    { key: "email_pitch_updates", label: "Pitch status updates", description: "Get notified when your pitch status changes" },
-    { key: "email_messages", label: "New messages", description: "Email notification for new messages" },
-    { key: "email_connections", label: "Connection requests", description: "When someone wants to connect" },
-    { key: "email_investor_interest", label: "Investor interest", description: "When an investor adds you to their CRM" },
-    { key: "push_all", label: "Browser notifications", description: "Enable all in-app notifications" },
+    { key: "email_notifications", label: "Email notifications", description: "Receive optional platform email when delivery is configured" },
   ];
 
   return (
@@ -175,7 +172,7 @@ export default function SettingsPage({ profile, notifPrefs: initialPrefs }: Prop
                   onClick={async () => {
                     const { error } = await supabase.auth.resetPasswordForEmail(
                       profile?.email as string,
-                      { redirectTo: `${window.location.origin}/auth/reset-password` }
+                      { redirectTo: `${window.location.origin}/api/auth/callback?type=recovery` }
                     );
                     if (!error) toast.success("Password reset email sent");
                   }}

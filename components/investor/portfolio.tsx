@@ -130,7 +130,7 @@ function PipelineCard({
         <div className="flex items-center gap-2 mt-2">
           <Select
             value={record.stage}
-            onValueChange={updateStage}
+            onValueChange={(stage) => { if (stage) void updateStage(stage); }}
             disabled={updating}
           >
             <SelectTrigger className={`h-7 text-xs flex-1 border-0 ${stageCfg.color}`}>

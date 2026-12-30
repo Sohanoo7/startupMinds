@@ -14,7 +14,7 @@ export default async function SuperAdminStartups() {
 
   const { data: startups } = await supabase
     .from("startups")
-    .select(`*, users!founder_id(full_name, email), startup_health_scores(overall_score), pitches(status)`)
+    .select(`*, users!founder_id(full_name), startup_health_scores(overall_score), pitches(status)`)
     .order("created_at", { ascending: false });
 
   return <SuperAdminStartupsPage startups={startups ?? []} />;

@@ -168,7 +168,7 @@ export default function AdminUsersPage({ users: initialUsers, currentUserId, isS
                         {formatDate(u.created_at as string)}
                       </td>
                       <td className="px-4 py-3 text-muted-foreground text-xs">
-                        {u.last_seen_at ? formatDate(u.last_seen_at as string) : "Never"}
+                        {u.last_login_at ? formatDate(u.last_login_at as string) : "Never"}
                       </td>
                       <td className="px-4 py-3 text-right">
                         {u.id !== currentUserId && (

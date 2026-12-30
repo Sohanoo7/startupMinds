@@ -1,110 +1,54 @@
-import { createAdminClient } from "@/lib/supabase/server";
-import { analyzePitch, generateStartupHealthScore } from "@/lib/ai/gemini";
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { z } from "zod";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { analyzePitch } from "@/lib/ai/pitch-analysis";
 
-export async function POST(request: NextRequest) {
+export const maxDuration = 45;
+
+export async function POST(request: Request) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body = await request.json().catch(() => null);
+  const input = z.string().uuid().safeParse(body?.pitchId ?? body?.pitch_id);
+  if (!input.success) return Response.json({ error: "A valid pitch ID is required" }, { status: 400 });
+
+  const { data: pitch, error } = await supabase
+    .from("pitches")
+    .select(`id, startup_id, updated_at, ai_quality_score, status, company_overview, problem_statement,
+      solution_description, unique_value_proposition, target_market:customer_segments, tam, sam,
+      som, revenue_model, monthly_growth_rate, total_customers, mrr, amount_raising,
+      milestones_achieved, future_roadmap, startups!inner(founder_id)`)
+    .eq("id", input.data)
+    .eq("startups.founder_id", user.id)
+    .maybeSingle();
+  if (error) return Response.json({ error: "Could not read the pitch" }, { status: 500 });
+  if (!pitch) return Response.json({ error: "Pitch not found" }, { status: 404 });
+  if (pitch.ai_quality_score !== null) {
+    return Response.json({ success: true, quality_score: pitch.ai_quality_score });
+  }
+
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return Response.json({ error: "Pitch analysis is unavailable" }, { status: 503 });
+  }
+
+  const { id, startup_id, updated_at, ai_quality_score, status, startups, ...content } = pitch;
   try {
-    const body = await request.json();
-    const pitchId = body.pitchId ?? body.pitch_id;
-
-    if (!pitchId) {
-      return NextResponse.json({ error: "pitchId required" }, { status: 400 });
-    }
-
-    if (!process.env.GROQ_API_KEY) {
-      return NextResponse.json(
-        { error: "GROQ_API_KEY is not configured on the server" },
-        { status: 500 }
-      );
-    }
-
-    const supabase = createAdminClient();
-
-    // Get pitch data
-    const { data: pitch, error: pitchError } = await supabase
+    const analysis = await analyzePitch(content, apiKey);
+    const { data: saved, error: saveError } = await createAdminClient()
       .from("pitches")
-      .select("*, startups(*)")
-      .eq("id", pitchId)
-      .single();
+      .update({ ai_quality_score: analysis.quality_score, ai_analysis: analysis })
+      .eq("id", id)
+      .eq("updated_at", updated_at)
+      .select("id")
+      .maybeSingle();
+    if (saveError) return Response.json({ error: "Could not save the analysis" }, { status: 500 });
+    if (!saved) return Response.json({ error: "The pitch changed while it was being analyzed. Try again." }, { status: 409 });
 
-    if (pitchError || !pitch) {
-      return NextResponse.json(
-        { error: `Pitch not found: ${pitchError?.message ?? "no data"}` },
-        { status: 404 }
-      );
-    }
-
-    // Run AI pitch analysis (required — fail fast if this errors)
-    let aiAnalysis;
-    try {
-      aiAnalysis = await analyzePitch(pitch);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.error("analyzePitch failed:", msg);
-      return NextResponse.json(
-        { error: `AI analysis failed: ${msg}` },
-        { status: 500 }
-      );
-    }
-
-    // Save AI analysis to pitch
-    const { error: updateError } = await supabase
-      .from("pitches")
-      .update({
-        ai_quality_score: aiAnalysis.quality_score,
-        ai_analysis: aiAnalysis,
-      })
-      .eq("id", pitchId);
-
-    if (updateError) {
-      console.error("Failed to save AI analysis:", updateError.message);
-      // Still return success — analysis ran, just didn't save
-    }
-
-    // Health score generation is non-fatal — don't let it crash the whole request
-    try {
-      const healthScoreData = await generateStartupHealthScore({
-        startup: pitch.startups,
-        pitch,
-      });
-
-      await supabase.from("startup_health_scores").upsert({
-        startup_id: pitch.startup_id,
-        ...healthScoreData,
-        computed_at: new Date().toISOString(),
-      });
-
-      await supabase
-        .from("startups")
-        .update({ health_score: healthScoreData.overall_score })
-        .eq("id", pitch.startup_id);
-    } catch (healthErr) {
-      console.error(
-        "Health score generation failed (non-fatal):",
-        healthErr instanceof Error ? healthErr.message : healthErr
-      );
-    }
-
-    // Audit log (non-fatal)
-    try {
-      await supabase.from("audit_logs").insert({
-        action: "pitch_ai_analyzed",
-        entity_type: "pitch",
-        entity_id: pitchId,
-        new_data: { quality_score: aiAnalysis.quality_score },
-      });
-    } catch {
-      // ignore audit log failures
-    }
-
-    return NextResponse.json({
-      success: true,
-      quality_score: aiAnalysis.quality_score,
-    });
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    console.error("AI analysis error:", msg);
-    return NextResponse.json({ error: `Analysis failed: ${msg}` }, { status: 500 });
+    await supabase.rpc("compute_startup_health_score", { p_startup_id: startup_id });
+    return Response.json({ success: true, quality_score: analysis.quality_score });
+  } catch {
+    return Response.json({ error: "The analysis provider is unavailable. Try again later." }, { status: 502 });
   }
 }

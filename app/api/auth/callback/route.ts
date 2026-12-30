@@ -4,25 +4,37 @@ import type { NextRequest } from "next/server";
 import { getDashboardPath } from "@/lib/utils";
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = request.nextUrl;
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/";
+  const tokenHash = searchParams.get("token_hash");
+  const type = searchParams.get("type");
+  const isRecovery = type === "recovery";
+  const failurePath = isRecovery ? "/forgot-password?error=link" : "/login?error=link";
 
-  if (code) {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  if (!code && !tokenHash) return NextResponse.redirect(new URL(failurePath, request.url));
+  const supabase = await createClient();
 
-    if (!error && data.user) {
-      const { data: profile } = await supabase
-        .from("users")
-        .select("role")
-        .eq("id", data.user.id)
-        .single();
+  const result = code
+    ? await supabase.auth.exchangeCodeForSession(code)
+    : tokenHash && (type === "email" || type === "recovery")
+      ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
+      : null;
 
-      const dashboardPath = getDashboardPath(profile?.role ?? "founder");
-      return NextResponse.redirect(`${origin}${dashboardPath}`);
-    }
+  if (!result || result.error || !result.data.user) {
+    return NextResponse.redirect(new URL(failurePath, request.url));
   }
 
-  return NextResponse.redirect(`${origin}${next}`);
+  const { data: profile } = await supabase
+    .from("users")
+    .select("role, is_active")
+    .eq("id", result.data.user.id)
+    .maybeSingle();
+
+  if (!profile?.is_active) {
+    await supabase.auth.signOut({ scope: "local" });
+    return NextResponse.redirect(new URL("/login?error=inactive", request.url));
+  }
+
+  const path = isRecovery ? "/reset-password" : getDashboardPath(profile.role);
+  return NextResponse.redirect(new URL(path, request.url));
 }

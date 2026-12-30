@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Database, Upload, FileText, Trash2, Plus, Loader2, FolderOpen } from "lucide-react";
+import { Database, Upload, FileText, Trash2, Plus, Loader2, FolderOpen, Download } from "lucide-react";
 
 const CATEGORIES = [
   { value: "financial", label: "Financial" },
@@ -44,7 +44,7 @@ interface DataRoomPageProps {
     is_active: boolean;
     created_at: string;
     data_room_documents: Array<{
-      id: string; name: string; file_type: string; file_size?: number; category: string; created_at: string;
+      id: string; name: string; file_type: string; file_url: string; file_size?: number; category: string; created_at: string;
     }>;
   }>;
 }
@@ -83,24 +83,34 @@ export function DataRoomPage({ startup, dataRooms }: DataRoomPageProps) {
 
   async function uploadFile(file: File) {
     if (!startup || !selectedRoom) return;
+    if (!file.size || file.size > 50 * 1024 * 1024) {
+      toast.error("Choose a file up to 50 MB.");
+      return;
+    }
     setUploading(true);
     try {
-      const ext = file.name.split(".").pop();
-      const path = `${startup.id}/${selectedRoom}/${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage.from("data-room-files").upload(path, file);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Please sign in again.");
+      const ext = file.name.split(".").at(-1)?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+      const path = `${user.id}/${selectedRoom}/${crypto.randomUUID()}.${ext}`;
+      const bucket = supabase.storage.from("data-room-files");
+      const { error: upErr } = await bucket.upload(path, file);
       if (upErr) throw upErr;
 
-      const { data: urlData } = supabase.storage.from("data-room-files").getPublicUrl(path);
       const { error: docErr } = await supabase.from("data_room_documents").insert({
         data_room_id: selectedRoom,
         name: file.name,
-        file_url: urlData.publicUrl,
+        file_url: path,
         file_type: file.type || ext || "unknown",
         file_size: file.size,
         category: uploadCategory,
-        uploaded_by: (await supabase.auth.getUser()).data.user?.id,
+        uploaded_by: user.id,
+        access_level: "founders_only",
       });
-      if (docErr) throw docErr;
+      if (docErr) {
+        await bucket.remove([path]);
+        throw docErr;
+      }
       toast.success("Document uploaded");
       router.refresh();
     } catch (e: unknown) {
@@ -109,7 +119,18 @@ export function DataRoomPage({ startup, dataRooms }: DataRoomPageProps) {
     setUploading(false);
   }
 
-  async function deleteDocument(docId: string) {
+  async function downloadDocument(path: string, name: string) {
+    const { data, error } = await supabase.storage.from("data-room-files").createSignedUrl(path, 120, { download: name });
+    if (error || !data) { toast.error("This file is unavailable"); return; }
+    const link = document.createElement("a");
+    link.href = data.signedUrl;
+    link.click();
+  }
+
+  async function deleteDocument(docId: string, path: string) {
+    if (!window.confirm("Delete this document from the data room?")) return;
+    const { error: storageError } = await supabase.storage.from("data-room-files").remove([path]);
+    if (storageError) { toast.error("Could not delete the stored document"); return; }
     const { error } = await supabase.from("data_room_documents").delete().eq("id", docId);
     if (error) toast.error(error.message);
     else { toast.success("Document deleted"); router.refresh(); }
@@ -202,7 +223,7 @@ export function DataRoomPage({ startup, dataRooms }: DataRoomPageProps) {
                       ref={fileRef}
                       type="file"
                       className="hidden"
-                      accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+                      accept=".pdf,.txt,.csv,.docx,.xlsx,.jpg,.jpeg,.png"
                       onChange={e => { const f = e.target.files?.[0]; if (f) uploadFile(f); e.target.value = ""; }}
                     />
                   </div>
@@ -226,11 +247,15 @@ export function DataRoomPage({ startup, dataRooms }: DataRoomPageProps) {
                           <Badge variant="outline" className={`text-xs ${CATEGORY_COLORS[doc.category] ?? ""}`}>
                             {CATEGORIES.find(c => c.value === doc.category)?.label ?? doc.category}
                           </Badge>
+                          <Button variant="ghost" size="icon" aria-label={`Download ${doc.name}`} onClick={() => downloadDocument(doc.file_url, doc.name)}>
+                            <Download className="h-4 w-4" />
+                          </Button>
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive"
-                            onClick={() => deleteDocument(doc.id)}
+                            className="h-7 w-7 text-destructive hover:text-destructive"
+                            aria-label={`Delete ${doc.name}`}
+                            onClick={() => deleteDocument(doc.id, doc.file_url)}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>

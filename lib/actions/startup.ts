@@ -30,6 +30,8 @@ export async function createStartup(formData: z.infer<typeof startupSchema>) {
     .from("startups")
     .insert({
       ...validated,
+      dpiit_number: validated.dpiit_number?.trim() || null,
+      incorporation_date: validated.incorporation_date || null,
       founder_id: user.id,
     })
     .select()
@@ -67,9 +69,14 @@ export async function updateStartup(
 
   if (startup?.founder_id !== user.id) throw new Error("Forbidden");
 
+  const validated = startupSchema.partial().parse(formData);
   const { error } = await supabase
     .from("startups")
-    .update(formData)
+    .update({
+      ...validated,
+      ...(validated.dpiit_number === undefined ? {} : { dpiit_number: validated.dpiit_number.trim() || null }),
+      ...(validated.incorporation_date === undefined ? {} : { incorporation_date: validated.incorporation_date || null }),
+    })
     .eq("id", startupId);
 
   if (error) throw new Error(error.message);

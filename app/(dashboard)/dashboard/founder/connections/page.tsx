@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 import { redirect } from "next/navigation";
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { ConnectionsPage } from "@/components/dashboard/connections-page";
 
 export default async function FounderConnectionsPage() {
@@ -8,9 +8,8 @@ export default async function FounderConnectionsPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const admin = createAdminClient();
 
-  const { data: raw } = await admin
+  const { data: raw } = await supabase
     .from("connection_requests")
     .select("id, status, message, created_at, sender_id, receiver_id")
     .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
@@ -27,7 +26,7 @@ export default async function FounderConnectionsPage() {
     ...raw.map((r) => r.receiver_id as string),
   ])];
 
-  const { data: profiles } = await admin
+  const { data: profiles } = await supabase
     .from("users")
     .select("id, full_name, avatar_url, role")
     .in("id", userIds);

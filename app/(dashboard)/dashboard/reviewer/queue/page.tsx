@@ -12,7 +12,7 @@ export default async function ReviewQueuePage() {
   const { data: pitches } = await supabase
     .from("pitches")
     .select(`
-      id, status, created_at, submitted_at, tagline,
+      id, status, created_at, submitted_at, tagline:company_overview,
       startup:startups(id, name, stage, industry, logo_url)
     `)
     .in("status", ["submitted", "assigned", "under_review", "resubmitted"])

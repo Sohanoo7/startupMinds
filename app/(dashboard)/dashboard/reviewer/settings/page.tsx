@@ -9,7 +9,7 @@ export default async function ReviewerSettings() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase.from("users").select("*").eq("id", user.id).single();
+  const { data: profile } = await supabase.rpc("get_my_profile");
   const { data: preferences } = await supabase.from("notification_preferences").select("*").eq("user_id", user.id).single();
 
   return <SettingsPage profile={profile} notifPrefs={preferences} />;

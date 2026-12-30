@@ -14,13 +14,9 @@ export default async function DashboardLayout({
 
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase
-    .from("users")
-    .select("*")
-    .eq("id", user.id)
-    .single();
+  const { data: profile } = await supabase.rpc("get_my_profile");
 
-  if (!profile) redirect("/login");
+  if (!profile?.is_active) redirect("/login");
 
   return <DashboardShell user={profile}>{children}</DashboardShell>;
 }

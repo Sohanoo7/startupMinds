@@ -57,10 +57,7 @@ export function AdminInvestorsPage({ investors }: AdminInvestorsPageProps) {
   });
 
   async function verifyInvestor(investorId: string, verified: boolean) {
-    const { error } = await supabase.from("investors").update({
-      is_verified: verified,
-      kyc_status: verified ? "approved" : "rejected",
-    }).eq("id", investorId);
+    const { error } = await supabase.rpc("review_investor", { p_investor_id: investorId, p_approve: verified });
     if (error) toast.error(error.message);
     else { toast.success(verified ? "Investor verified" : "Investor rejected"); router.refresh(); }
   }

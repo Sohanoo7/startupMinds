@@ -17,7 +17,6 @@ interface InvestorUser {
   id?: string;
   full_name: string;
   avatar_url?: string | null;
-  email: string;
   location?: string | null;
 }
 
@@ -98,26 +97,16 @@ function MatchCard({ match, myId }: { match: InvestorMatch; myId: string }) {
     if (!inv.user_id) return;
     setMessaging(true);
     try {
-      // Find or create conversation
-      const { data: existing } = await supabase
-        .from("conversations")
-        .select("id")
-        .contains("participant_ids", [myId, inv.user_id])
-        .maybeSingle();
-
-      if (existing) {
-        router.push(`/dashboard/founder/messages`);
-        return;
-      }
-
-      const { data: newConv, error } = await supabase
-        .from("conversations")
-        .insert({ participant_ids: [myId, inv.user_id] })
-        .select("id")
-        .single();
-
-      if (error) { toast.error(error.message); return; }
-      router.push(`/dashboard/founder/messages`);
+      const response = await fetch("/api/conversations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ other_user_id: inv.user_id }),
+      });
+      const result = await response.json();
+      if (!response.ok) { toast.error(result.error); return; }
+      router.push(`/dashboard/founder/messages?conversation=${result.conversation_id}`);
+    } catch {
+      toast.error("Could not open the conversation");
     } finally {
       setMessaging(false);
     }

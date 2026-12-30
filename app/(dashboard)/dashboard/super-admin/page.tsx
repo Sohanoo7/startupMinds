@@ -23,14 +23,14 @@ export default async function SuperAdminDashboardPage() {
     { count: pendingKYC },
     { data: recentAuditLogs },
   ] = await Promise.all([
-    supabase.from("users").select("*", { count: "exact", head: true }),
+    supabase.from("users").select("id", { count: "exact", head: true }),
     supabase.from("startups").select("*", { count: "exact", head: true }),
     supabase.from("investors").select("*", { count: "exact", head: true }),
     supabase.from("pitches").select("*", { count: "exact", head: true }).eq("status", "published"),
     supabase.from("kyc_documents").select("*", { count: "exact", head: true }).eq("status", "pending"),
     supabase
       .from("audit_logs")
-      .select("*, users(full_name, email)")
+      .select("*, users(full_name)")
       .order("created_at", { ascending: false })
       .limit(10),
   ]);

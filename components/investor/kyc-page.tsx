@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { ShieldCheck, Upload, CheckCircle2, Clock, X, AlertCircle } from "lucide-react";
@@ -22,14 +23,15 @@ const KYC_STATUS_CONFIG = {
 };
 
 const DOCUMENT_TYPES = [
-  "PAN Card",
-  "Aadhaar Card",
-  "Passport",
-  "SEBI Registration",
-  "Angel Fund Registration",
-  "Company Registration Certificate",
-  "Bank Statement",
+  "Proof of identity",
+  "Proof of investor eligibility",
+  "Company registration",
 ];
+const extensions: Record<string, string> = {
+  "application/pdf": "pdf",
+  "image/png": "png",
+  "image/jpeg": "jpg",
+};
 
 interface KYCPageProps {
   investor: (Investor & { kyc_documents?: Array<Record<string, string>> }) | null;
@@ -39,6 +41,10 @@ interface KYCPageProps {
 export function KYCPage({ investor, userId }: KYCPageProps) {
   const [step, setStep] = useState(investor ? 1 : 0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [documentType, setDocumentType] = useState(DOCUMENT_TYPES[0]);
+  const [uploading, setUploading] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const router = useRouter();
   const supabase = createClient();
 
   const { register, handleSubmit, setValue, watch } = useForm({
@@ -54,17 +60,49 @@ export function KYCPage({ investor, userId }: KYCPageProps) {
   async function onProfileSubmit(data: Record<string, unknown>) {
     setIsSubmitting(true);
     try {
-      if (investor) {
-        await supabase.from("investors").update(data).eq("user_id", userId);
-      } else {
-        await supabase.from("investors").insert({ ...data, user_id: userId });
-      }
+      const { error } = investor
+        ? await supabase.from("investors").update(data).eq("user_id", userId)
+        : await supabase.from("investors").insert({ ...data, user_id: userId });
+      if (error) throw error;
       toast.success("Profile saved");
       setStep(1);
+      router.refresh();
     } catch {
       toast.error("Failed to save profile");
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  async function uploadDocument(file: File) {
+    if (!investor) return;
+    const extension = extensions[file.type];
+    if (!extension || !file.size || file.size > 10 * 1024 * 1024) {
+      toast.error("Choose a PDF, PNG or JPG file up to 10 MB.");
+      return;
+    }
+    const bucket = supabase.storage.from("kyc-documents");
+    const path = `${userId}/${crypto.randomUUID()}.${extension}`;
+    setUploading(true);
+    try {
+      const { error: uploadError } = await bucket.upload(path, file);
+      if (uploadError) throw uploadError;
+
+      const { error: recordError } = await supabase.from("kyc_documents").insert({
+        investor_id: investor.id,
+        document_type: documentType,
+        document_url: path,
+      });
+      if (recordError) {
+        await bucket.remove([path]);
+        throw recordError;
+      }
+      toast.success("Document submitted for review");
+      router.refresh();
+    } catch {
+      toast.error("Could not save the document. Try again.");
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -97,7 +135,7 @@ export function KYCPage({ investor, userId }: KYCPageProps) {
                 <p className="text-sm text-green-600">You have full access to all investor features</p>
               )}
               {kyc_status === "under_review" && (
-                <p className="text-sm text-muted-foreground">Your documents are being verified. Usually takes 1-2 business days.</p>
+                <p className="text-sm text-muted-foreground">An administrator will review your submission.</p>
               )}
               {kyc_status === "pending" && (
                 <p className="text-sm text-muted-foreground">Complete the steps below to get verified</p>
@@ -199,13 +237,25 @@ export function KYCPage({ investor, userId }: KYCPageProps) {
               <div className="rounded-lg border-2 border-dashed p-6 text-center">
                 <Upload className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
                 <p className="text-sm font-medium mb-1">Upload Identity Document</p>
-                <p className="text-xs text-muted-foreground mb-3">
-                  PAN Card, Aadhaar, Passport, or SEBI Registration. Max 10MB.
-                </p>
-                <p className="text-xs text-muted-foreground mb-3">Accepted: PDF, JPG, PNG</p>
-                <Button variant="outline" size="sm">
-                  Choose File
-                </Button>
+                <p className="text-xs text-muted-foreground mb-3">PDF, JPG or PNG files up to 10 MB</p>
+                <div className="flex flex-wrap justify-center gap-3">
+                  <Select value={documentType} onValueChange={(value) => { if (value) setDocumentType(value); }}>
+                    <SelectTrigger aria-label="Document type"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {DOCUMENT_TYPES.map((type) => <SelectItem key={type} value={type}>{type}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <Button variant="outline" size="sm" disabled={uploading} onClick={() => fileInput.current?.click()}>
+                    {uploading ? "Uploading…" : "Choose file"}
+                  </Button>
+                </div>
+                <input ref={fileInput} type="file" hidden accept="application/pdf,image/jpeg,image/png"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void uploadDocument(file);
+                    event.target.value = "";
+                  }}
+                />
               </div>
             )}
           </CardContent>

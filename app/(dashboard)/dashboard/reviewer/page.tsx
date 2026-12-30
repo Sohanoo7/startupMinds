@@ -11,7 +11,7 @@ export default async function ReviewerDashboardPage() {
     .from("pitches")
     .select("*, startups(name, stage, industry, logo_url)")
     .eq("reviewer_id", user.id)
-    .in("status", ["assigned", "under_review"])
+    .in("status", ["submitted", "resubmitted", "assigned", "under_review"])
     .order("submitted_at", { ascending: true });
 
   const { data: completedReviews } = await supabase
@@ -25,6 +25,7 @@ export default async function ReviewerDashboardPage() {
     <ReviewerOverview
       assignedPitches={assignedPitches ?? []}
       completedReviews={completedReviews ?? []}
+      now={new Date().getTime()}
     />
   );
 }

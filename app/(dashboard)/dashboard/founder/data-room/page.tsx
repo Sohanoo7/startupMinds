@@ -17,7 +17,7 @@ export default async function FounderDataRoomPage() {
 
   const { data: dataRooms } = startup ? await supabase
     .from("data_rooms")
-    .select(`*, data_room_documents(id, name, file_type, file_size, category, created_at)`)
+    .select(`*, data_room_documents(id, name, file_url, file_type, file_size, category, created_at)`)
     .eq("startup_id", startup.id)
     .order("created_at", { ascending: false }) : { data: [] };
 

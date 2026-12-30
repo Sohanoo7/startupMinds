@@ -1,153 +1,75 @@
-# StartupMinds — Setup Guide
+# Setup and operations
 
-## Prerequisites
+## Local development
 
-- Node.js 18+
-- Supabase account
-- Anthropic API key
-- Resend account
+1. Install Node.js 22 or 24, Docker, and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).
+2. Run `npm ci` and `supabase start`.
+3. Run `supabase db reset` on the local Supabase stack to apply the migrations and seed platform settings. Use the local command only with a disposable development database.
+4. Copy `.env.example` to `.env.local` and enter the values printed by `supabase status`. Use `Copy-Item .env.example .env.local` in PowerShell.
+5. Run `npm run dev` and open [http://localhost:3000](http://localhost:3000). Local confirmation and recovery emails are available in [the local mail inbox](http://localhost:54324).
 
-## Quick Start
+### Configuration
 
-### 1. Clone and install
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_APP_URL` | App origin for canonical metadata and email links. Use the development origin locally. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project API URL. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase publishable key or legacy anon key. This key is browser-visible. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only key for maintenance and privileged integration operations. |
+| `CRON_SECRET` | Vercel Cron bearer secret. The reminder endpoint rejects requests without it. |
+| `GROQ_API_KEY`, `GROQ_MODEL` | Optional pitch analysis provider key and model. |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Optional platform notification email and verified sender address. This is separate from Supabase Auth SMTP. |
+| `NEXT_PUBLIC_GOOGLE_OAUTH`, `NEXT_PUBLIC_LINKEDIN_OAUTH` | Turn on the corresponding sign-in options after configuring that identity provider in Supabase. |
 
-```bash
-npm install
+Store private keys in `.env.local` or the hosting provider’s protected environment settings. Redeploy after changing build-time `NEXT_PUBLIC_*` values.
+
+### Accounts and sample data
+
+A member can register as a founder or investor. Create reviewers and administrators through a controlled promotion after the person creates and confirms an account. The database owner can run this statement in Supabase SQL Editor after substituting the intended address.
+
+```sql
+update public.users
+set role = 'super_admin'
+where email = 'operator@example.com' and email_verified;
 ```
 
-### 2. Configure environment variables
+Use the super admin workspace to manage additional role assignments. For disposable local QA, the repository includes `npm run seed`. Set `SEED_PASSWORD` to a strong local-only password before running it. The seed script creates fictional accounts and workflow data and is restricted to loopback Supabase endpoints.
 
-Copy `.env.local` and fill in your credentials:
+## Verify a release
 
-```env
-NEXT_PUBLIC_SUPABASE_URL=       # Your Supabase project URL
-NEXT_PUBLIC_SUPABASE_ANON_KEY=  # Supabase anon/public key
-SUPABASE_SERVICE_ROLE_KEY=      # Supabase service role key
-ANTHROPIC_API_KEY=              # Anthropic Claude API key
-RESEND_API_KEY=                 # Resend email API key
-RESEND_FROM_EMAIL=              # noreply@yourdomain.com
-YOUTUBE_API_KEY=                # YouTube Data API v3 key
-NEXT_PUBLIC_APP_URL=            # http://localhost:3000
+```sh
+npm run lint
+npm run type-check
+npm run build
+npx playwright install chromium
+npm test
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/workflows.sql
 ```
 
-### 3. Set up Supabase
+Run the SQL suite against the local PostgreSQL instance after applying all migrations. Set `DATABASE_URL` to the local database connection string from `supabase status`. The browser tests use the production build on port 3100 by default. Set `PLAYWRIGHT_BASE_URL` to exercise a separately running instance or deployment. A local Chrome installation can be used by setting `PLAYWRIGHT_CHROME_CHANNEL=chrome`.
 
-1. Create a new Supabase project
-2. Run migrations in order:
-   ```
-   supabase/migrations/001_initial_schema.sql
-   supabase/migrations/002_rls_policies.sql
-   supabase/migrations/003_auth_triggers.sql
-   ```
-3. Or use the Supabase CLI:
-   ```bash
-   supabase db push
-   ```
+The happy-path walkthrough starts with a founder submitting a pitch, a reviewer completing it, and an administrator publishing it. Verify that an unapproved investor cannot see the details. Then approve a test investor's synthetic identity document, check Discovery, accept a connection, send a message, and verify that an unrelated account cannot access the conversation or either participant’s private files.
 
-### 4. Configure Supabase Auth
+## Production
 
-In your Supabase dashboard:
-- Enable Google OAuth provider
-- Enable LinkedIn OAuth provider (optional)
-- Set Redirect URL: `http://localhost:3000/api/auth/callback`
-- Enable email confirmations
+1. Link the GitHub repository to Vercel and configure the production environment. Add the Supabase API URL and publishable key, then add server-only secrets to Vercel's sensitive environment settings.
+2. Apply the tracked migrations to the production Supabase project. For a new linked project use `supabase db push`. Back up an existing project's database and review its migration history before updating it.
+3. In Supabase Auth, set the production site URL and add the exact `/api/auth/callback` and `/api/auth/callback?type=recovery` URLs. Configure a custom SMTP sender before enabling registration for the public. Supabase's default sender is intended for testing.
+4. Enable the OAuth providers you plan to offer and maintain the same callback allowlist. The app also accepts a Supabase token-hash callback at `/api/auth/callback?token_hash=…&type=email` or `type=recovery`.
+5. Verify email confirmation and password recovery from a real inbox. Review the site's privacy and terms text, consent, support contact, data retention, and identity document handling for your operation.
+6. Check `/api/health`, sign in as each assigned role, and inspect function logs after making the production deployment. Configure alerts in your hosting and database dashboards.
 
-### 5. Configure Supabase Storage
+The database migrations create private buckets for KYC and due-diligence files. Apply them before testing uploads. Use test documents without personal identifiers for QA. Schedule event reminders through `vercel.json` and set `CRON_SECRET` on the deployment. Groq and Resend can be configured independently of account creation and review.
 
-Create buckets:
-- `pitch-decks` — for PDF pitch decks (max 50MB)
-- `startup-logos` — for startup logos
-- `kyc-documents` — for KYC documents (private)
-- `data-room-docs` — for data room documents (private)
-- `user-avatars` — for profile photos
+### Troubleshooting
 
-### 6. Run the development server
+| Symptom | Check |
+| --- | --- |
+| Account service unavailable | Confirm the Supabase URL and publishable key are present at build and runtime. Redeploy after editing them. |
+| “Check your email” appears but no email arrives | Check the local mail inbox or production SMTP logs and the redirect allowlist. |
+| A user is sent back to their own dashboard | Role-specific routes follow the active role stored by the platform. |
+| No startups appear in Discovery | Verify the investor's approval and check that at least one pitch is published. |
+| A private download fails | Confirm migrations are applied, the file exists in the expected bucket, and your account can access it. Signed links expire after two minutes. |
+| Pitch analysis returns unavailable | Set the Groq key and server-only Supabase key. Review the function logs for provider and model errors. |
 
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000)
-
-## Architecture Overview
-
-```
-startupminds/
-├── app/
-│   ├── (auth)/              # Auth pages (login, register, etc.)
-│   ├── (dashboard)/         # Protected dashboard routes
-│   │   └── dashboard/
-│   │       ├── founder/     # Founder-specific pages
-│   │       ├── investor/    # Investor pages (discover, CRM, KYC)
-│   │       ├── reviewer/    # Reviewer queue and review pages
-│   │       ├── admin/       # Sub-admin panel
-│   │       └── super-admin/ # Super admin with full access
-│   ├── api/                 # API routes
-│   │   ├── auth/callback/   # Supabase OAuth callback
-│   │   ├── pitch/analyze/   # AI pitch analysis
-│   │   ├── admin/           # Admin actions
-│   │   ├── notifications/   # Notification management
-│   │   └── analytics/track/ # Event tracking
-│   └── page.tsx             # Landing page
-├── components/
-│   ├── auth/               # Login, register, forgot password
-│   ├── dashboard/
-│   │   ├── founder/        # Pitch wizard, overview
-│   │   ├── investor/       # Investor overview
-│   │   ├── reviewer/       # Review queue
-│   │   └── admin/          # Admin panels
-│   ├── investor/           # Discovery, CRM, KYC
-│   ├── startup/            # Health score, profile form
-│   └── common/             # Providers, shared UI
-├── lib/
-│   ├── supabase/           # Client, server, middleware
-│   ├── ai/                 # Anthropic Claude integration
-│   ├── email/              # Resend email service
-│   └── actions/            # Server actions
-├── store/                  # Zustand stores (auth, notifications)
-├── hooks/                  # React hooks
-├── types/                  # TypeScript types
-└── supabase/
-    └── migrations/         # SQL migrations + RLS policies
-```
-
-## Key Features
-
-### AI Integration (Anthropic Claude)
-- Automatic pitch quality analysis on submission
-- Startup health score computation
-- Investor-startup matchmaking
-- Investor-focused pitch summaries
-
-### Multi-Role RBAC
-- **Founder**: Create startup, submit pitches, manage data room
-- **Investor**: Discover startups, CRM pipeline, deal rooms
-- **Reviewer**: Review queue, scoring, feedback
-- **Sub Admin**: User/startup management, KYC approval
-- **Super Admin**: Full control, RBAC, audit logs, platform settings
-
-### Security
-- Row Level Security (RLS) on all tables
-- KYC-verified investor access to pitches
-- Signed URLs for sensitive documents
-- Rate limiting on API routes
-- Immutable audit logs
-
-## Deployment (Vercel)
-
-1. Push to GitHub
-2. Connect to Vercel
-3. Set environment variables in Vercel dashboard
-4. Deploy
-
-The `vercel.json` config targets the `bom1` (Mumbai) region for optimal India performance.
-
-## Database
-
-The schema includes 40+ normalized tables with:
-- Full-text search on startups
-- Realtime subscriptions for messages and notifications
-- Automated triggers for user creation and audit logging
-- Comprehensive RLS policies
-
-See `supabase/migrations/` for the complete schema.
+[Supabase Auth email setup](https://supabase.com/docs/guides/auth/auth-smtp) · [Vercel Git integration](https://vercel.com/docs/git) · [Next.js App Router](https://nextjs.org/docs/app)

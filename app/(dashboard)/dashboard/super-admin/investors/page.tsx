@@ -14,7 +14,7 @@ export default async function SuperAdminInvestors() {
 
   const { data: investors } = await supabase
     .from("investors")
-    .select(`*, users(full_name, email, avatar_url, is_active, created_at, location), kyc_documents(id, status)`)
+    .select(`*, users(full_name, avatar_url, is_active, created_at, location), kyc_documents(id, status)`)
     .order("created_at", { ascending: false });
 
   return <AdminInvestorsPage investors={investors ?? []} />;

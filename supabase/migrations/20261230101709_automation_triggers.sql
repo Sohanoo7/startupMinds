@@ -461,7 +461,7 @@ BEGIN
         WHEN OLD.status = 'changes_requested'   THEN 'Addressing requested changes'
         ELSE                                         'Content updated'
       END,
-      auth.uid()
+      COALESCE(auth.uid(), (SELECT founder_id FROM public.startups WHERE id = OLD.startup_id))
     );
   END IF;
 

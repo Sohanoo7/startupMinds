@@ -16,7 +16,7 @@ const schema = z.object({
   email: z.string().email("Invalid email address"),
 });
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ expiredLink }: { expiredLink?: boolean }) {
   const [sent, setSent] = useState(false);
   const supabase = createClient();
 
@@ -28,7 +28,7 @@ export function ForgotPasswordForm() {
 
   async function onSubmit(data: { email: string }) {
     const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${window.location.origin}/api/auth/callback?type=recovery`,
     });
 
     if (error) {
@@ -66,6 +66,7 @@ export function ForgotPasswordForm() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {expiredLink && <p role="status" className="text-sm text-muted-foreground">That reset link is unavailable. Request a fresh link below.</p>}
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <Input id="email" type="email" placeholder="you@example.com" {...register("email")} />

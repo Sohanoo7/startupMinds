@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Forgot Password" };
 
-export default function ForgotPasswordPage() {
-  return <ForgotPasswordForm />;
+export default async function ForgotPasswordPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
+  return <ForgotPasswordForm expiredLink={error === "link"} />;
 }

@@ -13,7 +13,7 @@ export default async function DiscoverPage() {
     .eq("user_id", user.id)
     .single();
 
-  if (!investor?.is_verified) {
+  if (!investor?.is_verified || investor.kyc_status !== "approved") {
     redirect("/dashboard/investor/kyc");
   }
 
@@ -22,7 +22,7 @@ export default async function DiscoverPage() {
     .select(`
       *,
       startup_health_scores(overall_score),
-      pitches(status, amount_raising, ai_quality_score)
+      pitches!inner(status, amount_raising, ai_quality_score)
     `)
     .in("pitches.status", ["published"])
     .order("health_score", { ascending: false })

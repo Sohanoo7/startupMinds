@@ -14,7 +14,7 @@ export default async function SuperAdminAuditLogs() {
 
   const { data: logs } = await supabase
     .from("audit_logs")
-    .select(`*, users!actor_id(full_name, email)`)
+    .select(`*, users!actor_id(full_name)`)
     .order("created_at", { ascending: false })
     .limit(100);
 

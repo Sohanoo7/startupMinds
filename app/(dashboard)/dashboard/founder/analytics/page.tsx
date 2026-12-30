@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { redirect } from "next/navigation";
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import FounderAnalytics from "@/components/dashboard/founder/analytics";
 
 export default async function FounderAnalyticsPage() {
@@ -20,48 +20,32 @@ export default async function FounderAnalyticsPage() {
 
   if (!startup) redirect("/dashboard/founder");
 
-  // Use admin client so RLS doesn't silently filter rows written by other users
-  // (analytics_events by investors, crm_records by investors, connection_requests by investors)
-  const admin = createAdminClient();
-
   const [
     { data: healthHistory },
-    { data: pitchViews },
+    { data: activity },
     { data: connections },
-    { data: crmStages },
   ] = await Promise.all([
-    admin
+    supabase
       .from("startup_health_scores")
       .select("overall_score, traction_score, growth_score, engagement_score, team_quality_score, business_model_score, computed_at")
       .eq("startup_id", startup.id)
       .order("computed_at", { ascending: true })
       .limit(12),
-    admin
-      .from("analytics_events")
-      .select("created_at, properties")
-      .eq("event_name", "startup_view")
-      .eq("entity_type", "startup")
-      .eq("entity_id", startup.id)
-      .order("created_at", { ascending: false })
-      .limit(30),
-    admin
+    supabase.rpc("get_founder_activity", { p_startup_id: startup.id }),
+    supabase
       .from("connection_requests")
       .select("status, created_at")
       .eq("receiver_id", user.id)
       .order("created_at", { ascending: false }),
-    admin
-      .from("crm_records")
-      .select("stage")
-      .eq("startup_id", startup.id),
   ]);
 
   return (
     <FounderAnalytics
       startupName={startup.name}
       healthHistory={healthHistory ?? []}
-      pitchViews={pitchViews ?? []}
+      pitchViews={activity?.views ?? []}
       connections={connections ?? []}
-      crmStages={crmStages ?? []}
+      crmStages={activity?.stages ?? []}
     />
   );
 }

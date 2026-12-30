@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# StartupMinds
 
-## Getting Started
+StartupMinds is a fundraising workspace for founders, investors, and pitch reviewers. It brings startup profiles, structured pitch review, investor discovery, connection requests, and due diligence into a single Next.js application.
 
-First, run the development server:
+[Source repository](https://github.com/Sohanoo7/startupMinds) · [Local setup and deployment](SETUP.md)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Product tour
+
+![StartupMinds landing page with founder and investor signup and a sample investor pipeline](docs/screenshots/landing-desktop.png)
+
+| Workspace | What it supports |
+| --- | --- |
+| Founder | Build a startup profile, compose a pitch, submit for review, view feedback and versions, manage introductions, and upload diligence documents to private storage. |
+| Investor | Create an investment profile, submit verification documents, discover published pitches after approval, save opportunities, and manage CRM stages. |
+| Reviewer | Work through assigned pitches, score team, market, product, traction and financials, and submit a recommendation with written feedback. |
+| Administrator | Review investor documents, decide pitch outcomes, publish approved pitches, view reports, and manage events. |
+| Super administrator | Manage platform roles, account status, settings, and audit history. |
+
+<p>
+ <img src="docs/screenshots/investor-registration.png" alt="Investor registration with workspace selection and email fields" width="57%">
+ <img src="docs/screenshots/landing-mobile.png" alt="Responsive mobile landing page with signup buttons" width="34%">
+</p>
+
+The public product preview uses fictional companies including Gridleaf Energy, LedgerLane, and Caremesh. Sample records describe how deal stages work and carry no fundraising or usage claims.
+
+### How a pitch reaches an investor
+
+1. A founder drafts the pitch against a startup profile and submits it for review.
+2. The database assigns an active reviewer when one is available. The reviewer scores the pitch and records a recommendation and feedback.
+3. An administrator publishes an approved pitch. Approved investors can then open its details from Discovery.
+4. Founders and investors can send connection requests. After the request is accepted, the participants can open a conversation.
+5. Deal room participants can record milestones and notes. Founders can store diligence files in the separate private Data Room workspace.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Visitor[Founder or investor] --> App[Next.js App Router]
+    Staff[Reviewer or administrator] --> App
+    App --> Auth[Supabase Auth]
+    App --> DB[(PostgreSQL with RLS)]
+    App --> Storage[Private Supabase Storage]
+    DB --> Realtime[Supabase Realtime]
+    Realtime --> App
+    App -. Optional pitch analysis .-> Groq
+    App -. Optional email .-> Resend
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Frontend** uses Next.js, React, TypeScript, Tailwind CSS, Base UI, React Hook Form, and self-hosted Inter.
+- **Backend** uses Next.js Route Handlers, Supabase Auth, PostgreSQL migrations, Storage, and Realtime.
+- **Authorization** uses authenticated sessions, application role routing, RLS, ownership checks, and PostgreSQL functions for multi-step writes. Private files use short-lived signed links.
+- **Pitch analysis** can use Groq to score pitch content and suggest improvements. The platform also has a database-backed health score and preference-based investor matching.
+- **Release** uses Vercel for hosting and GitHub Actions for build, type, lint, browser, and database checks.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Run locally
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Use Node.js 22 or newer, npm, Docker, and the Supabase CLI.
 
-## Learn More
+```sh
+npm ci
+supabase start
+supabase db reset
+cp .env.example .env.local
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Use the local API URL and client key from Supabase CLI status in `.env.local`. For a complete walkthrough with mail testing, test commands, optional integrations, and production setup, see [SETUP.md](SETUP.md).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Verification
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Check | Coverage |
+| --- | --- |
+| TypeScript and production build | App Router routes, server and client modules, and metadata routes |
+| ESLint | Next.js and React correctness checks |
+| Playwright | Desktop and mobile landing pages, role selection, registration validation, auth redirects, metadata, and unauthenticated API responses |
+| PostgreSQL workflow suite | Profile permissions, pitch assignment and review, publication, investor verification, scoring, accepted connections, and private conversations and files |
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The repository contains the migration source and all tests. The database tests use only synthetic records and roll back their fixtures. Live email delivery and optional AI inference depend on the configured providers. Review [production configuration](SETUP.md#production) before collecting user identity documents.

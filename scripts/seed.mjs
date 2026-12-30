@@ -20,7 +20,7 @@ function loadEnv() {
     const lines = readFileSync(envPath, "utf-8").split("\n");
     for (const line of lines) {
       const [k, ...v] = line.trim().split("=");
-      if (k && !k.startsWith("#")) process.env[k] = v.join("=");
+      if (k && !k.startsWith("#") && process.env[k] === undefined) process.env[k] = v.join("=");
     }
   } catch {}
 }
@@ -33,6 +33,15 @@ if (!SUPABASE_URL || !SERVICE_ROLE_KEY || SERVICE_ROLE_KEY.includes("PASTE_")) {
   console.error("❌ SUPABASE_SERVICE_ROLE_KEY not set in .env.local");
   console.error("   Get it from: Supabase Dashboard → Project Settings → API → service_role key");
   process.exit(1);
+}
+
+const seedOrigin = new URL(SUPABASE_URL);
+if (!["localhost", "127.0.0.1", "[::1]"].includes(seedOrigin.hostname)) {
+  throw new Error("Sample data can only be seeded into a local Supabase instance.");
+}
+const seedPassword = process.env.SEED_PASSWORD;
+if (!seedPassword || seedPassword.length < 12 || !/[A-Z]/.test(seedPassword) || !/[0-9]/.test(seedPassword)) {
+  throw new Error("Set SEED_PASSWORD to at least 12 characters, including an uppercase letter and a number.");
 }
 
 const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
@@ -215,27 +224,27 @@ async function main() {
 
   const founderIds = [];
   for (const f of FOUNDERS) {
-    const id = await upsertAuthUser(f.email, "Password123!", { role: "founder", full_name: f.name });
+    const id = await upsertAuthUser(f.email, seedPassword, { role: "founder", full_name: f.name });
     founderIds.push(id);
     log(`✓ Founder: ${f.name} (${id.slice(0,8)}…)`);
   }
 
   const investorIds = [];
   for (const inv of INVESTORS) {
-    const id = await upsertAuthUser(inv.email, "Password123!", { role: "investor", full_name: inv.name });
+    const id = await upsertAuthUser(inv.email, seedPassword, { role: "investor", full_name: inv.name });
     investorIds.push(id);
     log(`✓ Investor: ${inv.name} (${id.slice(0,8)}…)`);
   }
 
   const reviewerIds = [];
   for (const r of REVIEWERS) {
-    const id = await upsertAuthUser(r.email, "Password123!", { role: "reviewer", full_name: r.name });
+    const id = await upsertAuthUser(r.email, seedPassword, { role: "reviewer", full_name: r.name });
     reviewerIds.push(id);
     log(`✓ Reviewer: ${r.name} (${id.slice(0,8)}…)`);
   }
 
-  const adminId    = await upsertAuthUser(ADMIN.email, "Password123!", { role: "sub_admin", full_name: ADMIN.name });
-  const superAdminId = await upsertAuthUser(SUPERADMIN.email, "Password123!", { role: "super_admin", full_name: SUPERADMIN.name });
+  const adminId    = await upsertAuthUser(ADMIN.email, seedPassword, { role: "sub_admin", full_name: ADMIN.name });
+  const superAdminId = await upsertAuthUser(SUPERADMIN.email, seedPassword, { role: "super_admin", full_name: SUPERADMIN.name });
   log(`✓ Admin:      ${ADMIN.name} (${adminId.slice(0,8)}…)`);
   log(`✓ Super Admin:${SUPERADMIN.name} (${superAdminId.slice(0,8)}…)`);
 
@@ -1036,7 +1045,7 @@ async function main() {
   // ── Summary ───────────────────────────────────────────────────────────────
   console.log("\n════════════════════════════════════════");
   console.log("✅ Seeding complete!\n");
-  console.log("Test Accounts (password: Password123! for all):");
+  console.log("Test accounts (use your configured SEED_PASSWORD):");
   console.log("─────────────────────────────────────────");
   const allAccounts = [
     ...FOUNDERS.map((f, i) => `  Founder ${i+1}:    ${f.email}`),

@@ -44,7 +44,7 @@ export function Header({ user, onMenuClick }: HeaderProps) {
   const [searching, setSearching] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  const roleSlug = user.role.replace("_", "-");
+  const roleSlug = user.role === "sub_admin" ? "admin" : user.role.replace("_", "-");
   const notifPath = `/dashboard/${roleSlug}/notifications`;
   const settingsPath = `/dashboard/${roleSlug}/settings`;
   const ROLE_HELP_LINKS: Record<string, string> = {
@@ -68,26 +68,29 @@ export function Header({ user, onMenuClick }: HeaderProps) {
 
   // Debounced search
   useEffect(() => {
-    if (!query.trim()) { setResults([]); setShowResults(false); return; }
+    if (!query.trim()) return;
+    let cancelled = false;
     const timer = setTimeout(async () => {
       setSearching(true);
       try {
         const [{ data: startups }, { data: investors }] = await Promise.all([
-          supabase.from("startups").select("id, name, tagline").ilike("name", `%${query}%`).limit(4),
-          supabase.from("users").select("id, full_name, email").eq("role", "investor").ilike("full_name", `%${query}%`).limit(4),
+          supabase.from("startups").select("id, name, tagline:slogan").ilike("name", `%${query}%`).limit(4),
+          supabase.from("users").select("id, full_name, location").eq("role", "investor").ilike("full_name", `%${query}%`).limit(4),
         ]);
         const r: SearchResult[] = [
           ...(startups ?? []).map((s) => ({ id: s.id, name: s.name, type: "startup" as const, subtitle: s.tagline ?? undefined })),
-          ...(investors ?? []).map((u) => ({ id: u.id, name: u.full_name, type: "investor" as const, subtitle: u.email })),
+          ...(investors ?? []).map((u) => ({ id: u.id, name: u.full_name, type: "investor" as const, subtitle: u.location ?? "" })),
         ];
-        setResults(r);
-        setShowResults(true);
+        if (!cancelled) {
+          setResults(r);
+          setShowResults(true);
+        }
       } finally {
-        setSearching(false);
+        if (!cancelled) setSearching(false);
       }
     }, 300);
-    return () => clearTimeout(timer);
-  }, [query]);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [query, supabase]);
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -113,7 +116,11 @@ export function Header({ user, onMenuClick }: HeaderProps) {
             placeholder="Search startups, investors…"
             className="pl-9 pr-16 bg-muted border-0"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSearching(false);
+              setShowResults(false);
+            }}
             onFocus={() => results.length > 0 && setShowResults(true)}
           />
           {!query && (
@@ -178,8 +185,9 @@ export function Header({ user, onMenuClick }: HeaderProps) {
           <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
         </Button>
 
+        {(user.role === "founder" || user.role === "investor") && (
         <Button variant="ghost" size="icon" className="relative" asChild>
-          <Link href={notifPath}>
+          <Link href={notifPath} aria-label="Notifications">
             <Bell className="h-4 w-4" />
             {unreadCount > 0 && (
               <Badge className="absolute -top-1 -right-1 h-4 w-4 p-0 text-[10px] flex items-center justify-center">
@@ -188,6 +196,8 @@ export function Header({ user, onMenuClick }: HeaderProps) {
             )}
           </Link>
         </Button>
+
+        )}
 
         <DropdownMenu>
           <DropdownMenuTrigger className="outline-none">

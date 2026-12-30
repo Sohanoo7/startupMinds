@@ -22,10 +22,7 @@ export default async function UsersPage() {
     redirect("/dashboard/founder");
   }
 
-  const { data: users } = await supabase
-    .from("users")
-    .select("id, full_name, email, role, avatar_url, is_verified, created_at, last_seen_at")
-    .order("created_at", { ascending: false });
+  const { data: users } = await supabase.rpc("admin_user_directory");
 
   return <AdminUsersPage users={users ?? []} currentUserId={user.id} isSuperAdmin={profile.role === "super_admin"} />;
 }

@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 
-import { createAdminClient } from "@/lib/supabase/server";
+import { hasSupabaseConfig } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -19,15 +19,15 @@ interface Props {
 export default async function UserProfilePage({ params }: Props) {
   const { userId } = await params;
 
-  const admin = await createAdminClient();
+  if (!hasSupabaseConfig()) notFound();
   const supabase = await createClient();
   const { data: { user: currentUser } } = await supabase.auth.getUser();
 
   // Load the profile
-  const { data: profile } = await admin
+  const { data: profile } = await supabase
     .from("users")
     .select("id, full_name, avatar_url, bio, role, location, linkedin_url, twitter_url, website_url, is_verified, created_at")
-    .eq("id", userId)
+    .eq("id", userId).eq("is_active", true)
     .single();
 
   if (!profile) notFound();
@@ -38,17 +38,17 @@ export default async function UserProfilePage({ params }: Props) {
 
   const [{ data: startup }, { data: investor }] = await Promise.all([
     isFounder
-      ? admin.from("startups").select("id, name, description, stage, industry, location, logo_url, website_url").eq("founder_id", userId).single()
+      ? supabase.from("startups").select("id, name, description, stage, industry, city, logo_url, website").eq("founder_id", userId).limit(1).maybeSingle()
       : Promise.resolve({ data: null }),
     isInvestor
-      ? admin.from("investors").select("id, organization, organization_type, min_ticket_size, max_ticket_size, preferred_sectors, preferred_stages, investment_thesis, is_verified, portfolio_count").eq("user_id", userId).single()
+      ? supabase.from("investors").select("id, organization, organization_type, min_ticket_size, max_ticket_size, preferred_sectors, preferred_stages, investment_thesis, is_verified, portfolio_count").eq("user_id", userId).single()
       : Promise.resolve({ data: null }),
   ]);
 
   // Load connection status between currentUser and this profile
   let connectionStatus: string | null = null;
   if (currentUser && currentUser.id !== userId) {
-    const { data: conn } = await admin
+    const { data: conn } = await supabase
       .from("connection_requests")
       .select("status")
       .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${userId}),and(sender_id.eq.${userId},receiver_id.eq.${currentUser.id})`)

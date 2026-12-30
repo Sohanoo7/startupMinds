@@ -82,7 +82,7 @@ function ScoreInput({
   );
 }
 
-export default function ReviewQueueDetail({ pitch, reviewerId, existingReview }: Props) {
+export default function ReviewQueueDetail({ pitch, existingReview }: Props) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [showPitch, setShowPitch] = useState(true);
@@ -101,13 +101,14 @@ export default function ReviewQueueDetail({ pitch, reviewerId, existingReview }:
     resolver: zodResolver(reviewSchema),
     defaultValues: existingReview
       ? {
-          team_score: (existingReview.team_score as number) ?? 5,
-          market_score: (existingReview.market_score as number) ?? 5,
-          product_score: (existingReview.product_score as number) ?? 5,
-          traction_score: (existingReview.traction_score as number) ?? 5,
-          financials_score: (existingReview.financials_score as number) ?? 5,
+          team_score: (existingReview.team_strength as number) ?? 5,
+          market_score: (existingReview.market_potential as number) ?? 5,
+          product_score: (existingReview.solution_quality as number) ?? 5,
+          traction_score: (existingReview.traction as number) ?? 5,
+          financials_score: (existingReview.business_model as number) ?? 5,
           feedback: (existingReview.feedback as string) ?? "",
-          recommendation: (existingReview.recommendation as ReviewForm["recommendation"]) ?? "approve",
+          recommendation: existingReview.recommendation === "request_changes" ? "changes_requested"
+            : existingReview.recommendation === "reject" ? "reject" : "approve",
         }
       : {
           team_score: 5,
@@ -128,16 +129,15 @@ export default function ReviewQueueDetail({ pitch, reviewerId, existingReview }:
     setSubmitting(true);
     const supabase = createClient();
 
-    const overall = Math.round(
-      (data.team_score + data.market_score + data.product_score + data.traction_score + data.financials_score) / 5
-    );
-
-    const { error } = await supabase.from("pitch_reviews").upsert({
-      pitch_id: pitch.id as string,
-      reviewer_id: reviewerId,
-      ...data,
-      overall_score: overall,
-      status: "completed",
+    const { error } = await supabase.rpc("submit_pitch_review", {
+      p_pitch_id: pitch.id,
+      p_team: data.team_score,
+      p_market: data.market_score,
+      p_product: data.product_score,
+      p_traction: data.traction_score,
+      p_financials: data.financials_score,
+      p_feedback: data.feedback,
+      p_recommendation: data.recommendation === "changes_requested" ? "request_changes" : data.recommendation,
     });
 
     if (error) {
@@ -145,20 +145,6 @@ export default function ReviewQueueDetail({ pitch, reviewerId, existingReview }:
       setSubmitting(false);
       return;
     }
-
-    // Update pitch status
-    await supabase
-      .from("pitches")
-      .update({
-        status: data.recommendation === "approve"
-          ? "approved"
-          : data.recommendation === "changes_requested"
-          ? "changes_requested"
-          : "rejected",
-        ...(data.recommendation === "changes_requested" && { changes_requested: data.feedback }),
-        ...(data.recommendation === "reject" && { rejection_reason: data.feedback }),
-      })
-      .eq("id", pitch.id as string);
 
     toast.success("Review submitted successfully");
     router.push("/dashboard/reviewer");
@@ -222,7 +208,7 @@ export default function ReviewQueueDetail({ pitch, reviewerId, existingReview }:
                   </div>
                   <div>
                     <p className="text-sm font-medium text-muted-foreground mb-1">Funding Ask</p>
-                    <p className="font-semibold">{formatCurrency((pitch.funding_ask as number) ?? 0)}</p>
+                    <p className="font-semibold">{formatCurrency((pitch.amount_raising as number) ?? 0)}</p>
                   </div>
                   <div>
                     <p className="text-sm font-medium text-muted-foreground mb-1">Revenue (MRR)</p>

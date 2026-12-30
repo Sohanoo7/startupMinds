@@ -12,6 +12,7 @@ import { formatRelativeTime, getInitials } from "@/lib/utils";
 interface Props {
   conversations: Record<string, unknown>[];
   currentUserId: string;
+  initialConversationId?: string;
 }
 
 interface Message {
@@ -22,10 +23,12 @@ interface Message {
   conversation_id: string;
 }
 
-export default function MessagingPage({ conversations: initialConvos, currentUserId }: Props) {
+export default function MessagingPage({ conversations: initialConvos, currentUserId, initialConversationId }: Props) {
   const [conversations, setConversations] = useState(initialConvos);
   const [activeConvId, setActiveConvId] = useState<string | null>(
-    initialConvos.length > 0 ? (initialConvos[0].id as string) : null
+    initialConvos.some((conversation) => conversation.id === initialConversationId)
+      ? (initialConversationId ?? null)
+      : (initialConvos[0]?.id as string | undefined) ?? null
   );
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState("");
@@ -38,13 +41,19 @@ export default function MessagingPage({ conversations: initialConvos, currentUse
 
   useEffect(() => {
     if (!activeConvId) return;
+    let cancelled = false;
 
     supabase
       .from("messages")
       .select("*")
       .eq("conversation_id", activeConvId)
       .order("created_at", { ascending: true })
-      .then(({ data }) => setMessages((data as Message[]) ?? []));
+      .then(({ data }) => {
+        if (cancelled) return;
+        const history = (data as Message[]) ?? [];
+        setMessages((incoming) => [...history, ...incoming.filter((msg) =>
+          msg.conversation_id === activeConvId && !history.some((saved) => saved.id === msg.id))]);
+      });
 
     const channel = supabase
       .channel(`messages:${activeConvId}`)
@@ -57,13 +66,14 @@ export default function MessagingPage({ conversations: initialConvos, currentUse
           filter: `conversation_id=eq.${activeConvId}`,
         },
         (payload) => {
-          setMessages((prev) => [...prev, payload.new as Message]);
+          const message = payload.new as Message;
+          if (!cancelled) setMessages((prev) => prev.some((item) => item.id === message.id) ? prev : [...prev, message]);
         }
       )
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
-  }, [activeConvId]);
+    return () => { cancelled = true; void supabase.removeChannel(channel); };
+  }, [activeConvId, supabase]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -73,19 +83,18 @@ export default function MessagingPage({ conversations: initialConvos, currentUse
     if (!newMessage.trim() || !activeConvId) return;
     setSending(true);
 
-    const { error } = await supabase.from("messages").insert({
+    const { data, error } = await supabase.from("messages").insert({
       conversation_id: activeConvId,
       sender_id: currentUserId,
       content: newMessage.trim(),
-    });
+    }).select("id, content, sender_id, created_at, conversation_id").single();
 
     if (error) { toast.error("Failed to send message"); }
     else {
       setNewMessage("");
-      await supabase
-        .from("conversations")
-        .update({ updated_at: new Date().toISOString() })
-        .eq("id", activeConvId);
+      setMessages((previous) => previous.some((item) => item.id === data.id) ? previous : [...previous, data as Message]);
+      setConversations((previous) => previous.map((item) =>
+        item.id === activeConvId ? { ...item, last_message: data } : item));
     }
     setSending(false);
   }
@@ -115,7 +124,7 @@ export default function MessagingPage({ conversations: initialConvos, currentUse
   return (
     <div className="h-[calc(100vh-8rem)] flex rounded-xl border overflow-hidden">
       {/* Sidebar */}
-      <div className="w-72 border-r flex flex-col flex-shrink-0">
+      <div className="w-24 border-r flex flex-col flex-shrink-0 sm:w-56 lg:w-72">
         <div className="p-3 border-b">
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -136,7 +145,11 @@ export default function MessagingPage({ conversations: initialConvos, currentUse
             return (
               <button
                 key={conv.id as string}
-                onClick={() => setActiveConvId(conv.id as string)}
+                onClick={() => {
+                  if (conv.id === activeConvId) return;
+                  setMessages([]);
+                  setActiveConvId(conv.id as string);
+                }}
                 className={`w-full px-4 py-3 text-left border-b last:border-0 hover:bg-muted/50 transition-colors ${
                   isActive ? "bg-primary/5" : ""
                 }`}

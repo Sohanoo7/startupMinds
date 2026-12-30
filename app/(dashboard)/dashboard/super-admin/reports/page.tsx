@@ -14,7 +14,7 @@ export default async function SuperAdminReports() {
 
   const { data: reports } = await supabase
     .from("reports")
-    .select(`*, users!reporter_id(full_name, email)`)
+    .select(`*, users!reporter_id(full_name)`)
     .order("created_at", { ascending: false });
 
   return <AdminReportsPage reports={reports ?? []} adminId={user.id} />;

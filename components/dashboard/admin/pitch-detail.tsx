@@ -28,7 +28,9 @@ interface Props {
 }
 
 const STATUS_CONFIG = {
-  approved: { label: "Approve & Publish", icon: CheckCircle, variant: "default" as const, action: "approved" },
+  approved: { label: "Approve", icon: CheckCircle, variant: "default" as const, action: "approved" },
+  published: { label: "Publish", icon: CheckCircle, variant: "default" as const, action: "published" },
+  archived: { label: "Archive", icon: BookOpen, variant: "secondary" as const, action: "archived" },
   changes_requested: { label: "Request Changes", icon: AlertCircle, variant: "secondary" as const, action: "changes_requested" },
   rejected: { label: "Reject", icon: XCircle, variant: "destructive" as const, action: "rejected" },
 };
@@ -45,7 +47,7 @@ export default function AdminPitchDetail({ pitch, adminId }: Props) {
   const aiAnalysis = pitch.ai_analysis as Record<string, unknown> | null;
 
   async function handleAction(action: string) {
-    if (!notes.trim() && action !== "approved") {
+    if (!notes.trim() && ["rejected", "changes_requested"].includes(action)) {
       toast.error("Please provide notes for this decision");
       return;
     }
@@ -58,7 +60,8 @@ export default function AdminPitchDetail({ pitch, adminId }: Props) {
     });
 
     if (!res.ok) {
-      toast.error("Failed to update pitch status");
+      const body = await res.json().catch(() => null);
+      toast.error(body?.error ?? "Failed to update pitch status");
       setLoading(false);
       return;
     }
@@ -106,7 +109,7 @@ export default function AdminPitchDetail({ pitch, adminId }: Props) {
         <Card>
           <CardContent className="pt-4">
             <p className="text-xs text-muted-foreground">Funding Ask</p>
-            <p className="text-2xl font-bold">{formatCurrency((pitch.funding_ask as number) ?? 0)}</p>
+            <p className="text-2xl font-bold">{formatCurrency((pitch.amount_raising as number) ?? 0)}</p>
           </CardContent>
         </Card>
         <Card>
@@ -169,7 +172,7 @@ export default function AdminPitchDetail({ pitch, adminId }: Props) {
                       { label: "TAM", value: formatCurrency((pitch.tam as number) ?? 0) },
                       { label: "SAM", value: formatCurrency((pitch.sam as number) ?? 0) },
                       { label: "SOM", value: formatCurrency((pitch.som as number) ?? 0) },
-                      { label: "Funding Ask", value: formatCurrency((pitch.funding_ask as number) ?? 0) },
+                      { label: "Funding Ask", value: formatCurrency((pitch.amount_raising as number) ?? 0) },
                       { label: "Pre-money Valuation", value: formatCurrency((pitch.pre_money_valuation as number) ?? 0) },
                       { label: "Team Size", value: `${(pitch.team_size as number) ?? 0} people` },
                     ].map(({ label, value }) => (
@@ -298,7 +301,12 @@ export default function AdminPitchDetail({ pitch, adminId }: Props) {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex flex-col gap-2">
-                {Object.entries(STATUS_CONFIG).map(([key, config]) => (
+                {Object.entries(STATUS_CONFIG).filter(([key]) => {
+                  if (pitch.status === "approved") return ["published", "changes_requested"].includes(key);
+                  if (pitch.status === "published") return key === "archived";
+                  return ["submitted", "assigned", "under_review", "resubmitted"].includes(String(pitch.status))
+                    && ["approved", "changes_requested", "rejected"].includes(key);
+                }).map(([key, config]) => (
                   <Button
                     key={key}
                     variant={activeAction === key ? config.variant : "outline"}
@@ -315,7 +323,7 @@ export default function AdminPitchDetail({ pitch, adminId }: Props) {
               {activeAction && (
                 <div className="space-y-2 pt-2 border-t">
                   <Label>
-                    {activeAction === "approved" ? "Notes (optional)" : "Reason (required)"}
+                    {["rejected", "changes_requested"].includes(activeAction) ? "Reason (required)" : "Notes (optional)"}
                   </Label>
                   <Textarea
                     value={notes}

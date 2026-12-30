@@ -34,9 +34,9 @@ export default function AdminStartupsList({ startups: initialStartups }: Props) 
 
   async function toggleVerified(id: string, current: boolean) {
     const supabase = createClient();
-    await supabase.from("startups").update({ is_verified: !current }).eq("id", id);
+    await supabase.from("startups").update({ is_dpiit_verified: !current }).eq("id", id);
     setStartups((prev) =>
-      prev.map((s) => s.id === id ? { ...s, is_verified: !current } : s)
+      prev.map((s) => s.id === id ? { ...s, is_dpiit_verified: !current } : s)
     );
     toast.success(`Startup ${!current ? "verified" : "unverified"}`);
   }
@@ -116,7 +116,7 @@ export default function AdminStartupsList({ startups: initialStartups }: Props) 
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-1">
-                            {!!(s.is_verified) && (
+                            {!!(s.is_dpiit_verified) && (
                               <Badge variant="default" className="text-xs gap-1">
                                 <Shield className="h-2.5 w-2.5" />Verified
                               </Badge>
@@ -144,10 +144,10 @@ export default function AdminStartupsList({ startups: initialStartups }: Props) 
                             <Button
                               variant="ghost"
                               size="icon"
-                              onClick={() => toggleVerified(s.id as string, s.is_verified as boolean)}
-                              title={s.is_verified ? "Remove verification" : "Verify startup"}
+                              onClick={() => toggleVerified(s.id as string, s.is_dpiit_verified as boolean)}
+                              title={s.is_dpiit_verified ? "Remove verification" : "Verify startup"}
                             >
-                              <Shield className={`h-3.5 w-3.5 ${s.is_verified ? "text-primary" : ""}`} />
+                              <Shield className={`h-3.5 w-3.5 ${s.is_dpiit_verified ? "text-primary" : ""}`} />
                             </Button>
                             <Link href={`/startups/${s.id as string}`} target="_blank">
                               <Button variant="ghost" size="icon">

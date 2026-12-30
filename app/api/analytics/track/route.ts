@@ -1,26 +1,18 @@
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
 
-export async function POST(request: NextRequest) {
-  try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+export async function POST(request: Request) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return new Response(null, { status: 204 });
 
-    const body = await request.json();
-    const { event_name, entity_type, entity_id, properties } = body;
-
-    await supabase.from("analytics_events").insert({
-      user_id: user?.id,
-      event_name,
-      entity_type,
-      entity_id,
-      properties: properties ?? {},
-      ip_address: request.headers.get("x-forwarded-for") ?? undefined,
-    });
-
-    return NextResponse.json({ success: true });
-  } catch {
-    return NextResponse.json({ error: "Failed to track event" }, { status: 500 });
+  const body = await request.json().catch(() => null);
+  const id = z.string().uuid().safeParse(body?.entity_id);
+  if (!id.success || body?.event_name !== "startup_view") {
+    return Response.json({ error: "Invalid analytics event" }, { status: 400 });
   }
+
+  const { error } = await supabase.rpc("record_startup_view", { p_startup_id: id.data });
+  if (error) return Response.json({ error: "Could not record view" }, { status: 500 });
+  return new Response(null, { status: 204 });
 }

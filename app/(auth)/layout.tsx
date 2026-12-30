@@ -2,20 +2,21 @@ export const dynamic = "force-dynamic";
 
 import Link from "next/link";
 import { Zap, CheckCircle2 } from "lucide-react";
+import { hasSupabaseConfig } from "@/lib/supabase/config";
 
 const TRUST_POINTS = [
-  "AI-powered pitch analysis using Google Gemini",
-  "Verified, KYC-approved investor network",
-  "Startup Health Score™ across 8 dimensions",
+  "AI-assisted pitch feedback",
+  "Identity review for investor access",
+  "Startup health scoring across 8 dimensions",
   "Private deal rooms with milestone tracking",
-  "Expert reviewer feedback on every pitch",
+  "Structured feedback from pitch reviewers",
 ];
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
       {/* Left brand panel */}
-      <div className="hidden lg:flex flex-col bg-primary text-primary-foreground p-12 relative overflow-hidden">
+      <div className="hidden lg:flex flex-col bg-[#10241c] text-white p-12 relative overflow-hidden">
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute -left-20 top-1/4 h-80 w-80 rounded-full bg-white/5 blur-3xl" />
           <div className="absolute right-0 bottom-1/4 h-60 w-60 rounded-full bg-white/5 blur-3xl" />
@@ -37,7 +38,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <div className="mb-10">
             <h1 className="text-4xl font-extrabold mb-4 leading-tight">
               Raise capital smarter.<br />
-              <span className="text-white/70">Find the right investors.</span>
+              <span className="text-[#c9f474]">Find the right investors.</span>
             </h1>
             <p className="text-primary-foreground/75 text-base leading-relaxed max-w-sm">
               India&apos;s AI-first platform connecting verified founders and investors for faster, smarter fundraising.
@@ -54,20 +55,6 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             ))}
           </div>
 
-          {/* Stats */}
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              { value: "2,400+", label: "Startups" },
-              { value: "850+", label: "Investors" },
-              { value: "₹1,200Cr+", label: "Deals Closed" },
-              { value: "94%", label: "Satisfaction" },
-            ].map((stat) => (
-              <div key={stat.label} className="rounded-xl bg-white/10 p-4 backdrop-blur-sm">
-                <div className="text-2xl font-black">{stat.value}</div>
-                <div className="text-primary-foreground/60 text-xs mt-0.5">{stat.label}</div>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
 
@@ -81,7 +68,15 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <span className="font-bold text-xl">StartupMinds</span>
           </Link>
         </div>
-        <div className="w-full max-w-md">{children}</div>
+        <div className="w-full max-w-md">
+          {hasSupabaseConfig() ? children : (
+            <div className="space-y-4">
+              <h2 className="text-3xl font-bold">Account service unavailable</h2>
+              <p className="text-muted-foreground">Sign-in and registration will be available once the account service is configured.</p>
+              <Link className="text-primary underline" href="/">Back to StartupMinds</Link>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
