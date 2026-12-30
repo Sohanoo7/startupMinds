@@ -2,7 +2,7 @@
 
 ## Local development
 
-1. Install Node.js 22 or 24, Docker, and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).
+1. Install Node.js 22 or 24, Docker, and the [Supabase CLI v3](https://supabase.com/docs/guides/local-development/cli/getting-started).
 2. Run `npm ci` and `supabase start`.
 3. Run `supabase db reset` on the local Supabase stack to apply the migrations and seed platform settings. Use the local command only with a disposable development database.
 4. Copy `.env.example` to `.env.local` and enter the values printed by `supabase status`. Use `Copy-Item .env.example .env.local` in PowerShell.
@@ -53,7 +53,7 @@ The happy-path walkthrough starts with a founder submitting a pitch, a reviewer 
 ## Production
 
 1. Link the GitHub repository to Vercel and configure the production environment. Add the Supabase API URL and publishable key, then add server-only secrets to Vercel's sensitive environment settings.
-2. Apply the tracked migrations to the production Supabase project. For a new linked project use `supabase db push`. Back up an existing project's database and review its migration history before updating it.
+2. Apply the tracked migrations to the production Supabase project. With the CLI v3, use `supabase db push --remote=linked` after linking the intended project. Back up an existing project's database and review its migration history before updating it.
 3. In Supabase Auth, set the production site URL and add the exact `/api/auth/callback` and `/api/auth/callback?type=recovery` URLs. Configure a custom SMTP sender before enabling registration for the public. Supabase's default sender is intended for testing.
 4. Enable the OAuth providers you plan to offer and maintain the same callback allowlist. The app also accepts a Supabase token-hash callback at `/api/auth/callback?token_hash=…&type=email` or `type=recovery`.
 5. Verify email confirmation and password recovery from a real inbox. Review the site's privacy and terms text, consent, support contact, data retention, and identity document handling for your operation.

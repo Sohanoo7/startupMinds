@@ -2,7 +2,7 @@
 
 StartupMinds is a fundraising workspace for founders, investors, and pitch reviewers. It brings startup profiles, structured pitch review, investor discovery, connection requests, and due diligence into a single Next.js application.
 
-[Source repository](https://github.com/Sohanoo7/startupMinds) · [Local setup and deployment](SETUP.md)
+[Live application](https://startupminds.vercel.app) · [Source repository](https://github.com/Sohanoo7/startupMinds) · [Local setup and deployment](SETUP.md)
 
 ## Product tour
 
@@ -50,7 +50,7 @@ flowchart LR
 - **Backend** uses Next.js Route Handlers, Supabase Auth, PostgreSQL migrations, Storage, and Realtime.
 - **Authorization** uses authenticated sessions, application role routing, RLS, ownership checks, and PostgreSQL functions for multi-step writes. Private files use short-lived signed links.
 - **Pitch analysis** can use Groq to score pitch content and suggest improvements. The platform also has a database-backed health score and preference-based investor matching.
-- **Release** uses Vercel for hosting and GitHub Actions for build, type, lint, browser, and database checks.
+- **Release** uses Vercel for hosting and GitHub Actions for build, type, lint, browser, and database checks. The production deployment was uploaded from the GitHub release source.
 
 ## Run locally
 
