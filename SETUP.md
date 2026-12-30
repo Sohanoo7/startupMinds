@@ -48,6 +48,8 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/workflows.sql
 
 Run the SQL suite against the local PostgreSQL instance after applying all migrations. Set `DATABASE_URL` to the local database connection string from `supabase status`. The browser tests use the production build on port 3100 by default. Set `PLAYWRIGHT_BASE_URL` to exercise a separately running instance or deployment. A local Chrome installation can be used by setting `PLAYWRIGHT_CHROME_CHANNEL=chrome`.
 
+To include the authenticated browser cases, build against your local Supabase instance and expose its local service key as `PLAYWRIGHT_SUPABASE_SERVICE_KEY` to the test runner. The suite creates only synthetic accounts and accepts a loopback Supabase URL for these cases.
+
 The happy-path walkthrough starts with a founder submitting a pitch, a reviewer completing it, and an administrator publishing it. Verify that an unapproved investor cannot see the details. Then approve a test investor's synthetic identity document, check Discovery, accept a connection, send a message, and verify that an unrelated account cannot access the conversation or either participant’s private files.
 
 ## Production

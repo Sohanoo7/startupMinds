@@ -47,6 +47,31 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
       - run: supabase start
       - run: supabase db reset
       - run: docker exec -i supabase_db_startupminds psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/database/workflows.sql
+      - run: npm ci
+      - name: Configure the local test application
+        run: |
+          supabase status --output json > "$RUNNER_TEMP/startupminds-supabase.json"
+          node --input-type=module <<'JS'
+          import { readFileSync, writeFileSync } from "node:fs";
+          const info = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/startupminds-supabase.json", "utf8"));
+          const api = info.API_URL ?? info.SUPABASE_URL ?? "http://127.0.0.1:54321";
+          const publishable = info.PUBLISHABLE_KEY ?? info.ANON_KEY ?? info.SUPABASE_PUBLISHABLE_KEY;
+          const service = info.SECRET_KEY ?? info.SERVICE_ROLE_KEY ?? info.SUPABASE_SECRET_KEY;
+          if (!publishable || !service) throw new Error("Local Supabase did not report test keys");
+          writeFileSync(".env.local", [
+            "NEXT_PUBLIC_SUPABASE_URL=" + api,
+            "NEXT_PUBLIC_SUPABASE_ANON_KEY=" + publishable,
+            "PLAYWRIGHT_SUPABASE_SERVICE_KEY=" + service,
+          ].join("\n") + "\n");
+          JS
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Test authenticated dashboards against local Supabase
+        run: node --env-file=.env.local node_modules/@playwright/test/cli.js test tests/browser/authenticated.spec.ts --project=desktop

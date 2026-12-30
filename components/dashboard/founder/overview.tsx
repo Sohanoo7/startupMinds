@@ -87,7 +87,7 @@ export function FounderOverview({
         <OnboardingChecklist steps={steps} role="founder" />
 
         <Button size="lg" className="w-full" asChild>
-          <Link href="/dashboard/founder/startup/new">
+          <Link href="/dashboard/founder/startup">
             <Plus className="mr-2 h-5 w-5" /> Create Your Startup Profile
           </Link>
         </Button>
@@ -309,7 +309,7 @@ export function FounderOverview({
                   Create your pitch to get an AI quality score and start connecting with investors
                 </p>
                 <Button size="sm" asChild>
-                  <Link href="/dashboard/founder/pitch/new">
+            <Link href="/dashboard/founder/pitch">
                     <Plus className="mr-1.5 h-3.5 w-3.5" /> Create Your Pitch
                   </Link>
                 </Button>

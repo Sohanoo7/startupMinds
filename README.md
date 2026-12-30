@@ -72,7 +72,7 @@ Use the local API URL and client key from Supabase CLI status in `.env.local`. F
 | --- | --- |
 | TypeScript and production build | App Router routes, server and client modules, and metadata routes |
 | ESLint | Next.js and React correctness checks |
-| Playwright | Desktop and mobile landing pages, role selection, registration validation, auth redirects, metadata, and unauthenticated API responses |
+| Playwright | Desktop and mobile public pages, registration validation, auth redirects, and API responses. The Supabase CI job also exercises sign-in, role isolation, founder onboarding, and investor document submission with a local backend. |
 | PostgreSQL workflow suite | Profile permissions, pitch assignment and review, publication, investor verification, scoring, accepted connections, and private conversations and files |
 
 The repository contains the migration source and all tests. The database tests use only synthetic records and roll back their fixtures. Live email delivery and optional AI inference depend on the configured providers. Review [production configuration](SETUP.md#production) before collecting user identity documents.
