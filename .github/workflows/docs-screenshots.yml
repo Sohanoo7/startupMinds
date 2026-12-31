@@ -1,0 +1,50 @@
+name: Documentation screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/capture-screenshots.mjs'
+      - '.github/workflows/docs-screenshots.yml'
+permissions:
+  contents: read
+concurrency:
+  group: docs-screenshots
+  cancel-in-progress: false
+jobs:
+  capture:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_APP_URL: http://localhost:3100
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: browser-test-public-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Capture public fictional role previews
+        run: |
+          npm run start -- --port 3100 > "$RUNNER_TEMP/startupminds.log" 2>&1 &
+          for i in {1..45}; do
+            if curl --fail --silent http://localhost:3100/demo >/dev/null; then break; fi
+            sleep 2
+          done
+          node docs/capture-screenshots.mjs
+      - name: Publish documentation assets only
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/demo-*.png
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "docs: refresh public role-preview screenshots"
+          git pull --rebase origin main
+          git push origin HEAD:main
