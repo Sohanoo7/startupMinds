@@ -110,7 +110,7 @@ test("signup confirmation and password reset work through real auth emails", asy
     await page.getByRole("button", { name: "Create Free Account" }).click();
     await expect(page.getByRole("status")).toContainText("Check your email");
     await signIn(page, email, password);
-    await expect(page.getByRole("alert")).toContainText("Confirm your email");
+    await expect(page.locator("form").getByRole("alert")).toContainText("Confirm your email");
     await page.goto(await verificationLink(email, /confirm/i));
     await expect(page).toHaveURL(/\/dashboard\/founder$/);
     await page.getByRole("button", { name: "Account menu" }).click();
@@ -129,7 +129,7 @@ test("signup confirmation and password reset work through real auth emails", asy
     await expect(page.getByRole("heading", { name: "Password updated" })).toBeVisible();
     await page.getByRole("link", { name: "Sign in", exact: true }).click();
     await signIn(page, email, password);
-    await expect(page.getByRole("alert")).toContainText("Invalid login credentials");
+    await expect(page.locator("form").getByRole("alert")).toContainText("Invalid login credentials");
     await signIn(page, email, newPassword);
     await expect(page).toHaveURL(/\/dashboard\/founder$/);
   } finally {
