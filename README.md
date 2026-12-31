@@ -234,7 +234,7 @@ npm test
 This is a portfolio application audit, not a security certification. See [SETUP.md](SETUP.md) for private and production configuration.
 
 
-**Latest run caveat:** A subsequent documentation-only commit's [CI run](https://github.com/Sohanoo7/startupMinds/actions/runs/52949709373) passed the build/public browser checks, database workflows, and all five role sign-ins, but timed out waiting for local password-recovery submission. See the live workflow badge and [Actions history](https://github.com/Sohanoo7/startupMinds/actions) for current status; the earlier full pass is historical evidence, not a guarantee of every subsequent run.
+**Verification update:** An intermediate [CI run](https://github.com/Sohanoo7/startupMinds/actions/runs/52949709373) passed the build/public browser checks, database workflows and five role sign-ins but timed out waiting for local password recovery. The subsequent [full quality run](https://github.com/Sohanoo7/startupMinds/actions/runs/52951281886) passed both jobs, including all six authenticated tests and the local confirmation/password-reset flow without a retry. This records a successful rerun, not a guarantee against intermittent auth timing issues. See the live workflow badge and [Actions history](https://github.com/Sohanoo7/startupMinds/actions) for ongoing status.
 
 ## Deployment and production boundaries
 
