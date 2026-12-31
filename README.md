@@ -87,3 +87,14 @@ Use the local API URL and client key from Supabase CLI status in `.env.local`. F
 | PostgreSQL workflow suite | Profile permissions, pitch assignment and review, publication, investor verification, scoring, accepted connections, and private conversations and files |
 
 The repository contains the migration source and all tests. The database tests use only synthetic records and roll back their fixtures. Live email delivery and optional AI inference depend on the configured providers. Review [production configuration](SETUP.md#production) before collecting user identity documents.
+
+### Deployment audit — 31 December 2026
+
+- All nine repository migrations are recorded in the active Supabase database; all 43 public tables have row-level security enabled.
+- The SQL workflow suite passed against the live database before and after the security migration. Its synthetic users, startup and private-storage fixtures were rolled back and verified absent.
+- The production build, lint and type checks passed in an isolated Linux environment. The dependency lockfile was updated from five npm advisories to zero, and the Vercel production build was ready.
+- Public landing and sample-workspace routes returned HTTP 200; signed-out access to the dashboard redirected. The sign-in interface was also inspected in a browser.
+- The browser automation suite could not complete in the isolated environment because Chromium's system libraries were missing; real email confirmation and password recovery were not verified in this audit.
+- The security migration pinned four function search paths and removed public RPC execution grants from nine trigger-only functions, without removing helpers still needed by RLS policies. Remaining Supabase warnings include authenticated/anonymous definer functions, extensions in the public schema and leaked-password protection. These require separate review before real sensitive identity documents are collected.
+
+This is a portfolio application audit, not a security certification. See [SETUP.md](SETUP.md) for private and production configuration.
