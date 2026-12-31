@@ -119,7 +119,15 @@ test("signup confirmation and password reset work through real auth emails", asy
 
     await page.getByRole("link", { name: "Forgot password?" }).click();
     await page.getByLabel("Email", { exact: true }).fill(email);
+    const recoveryResponse = page.waitForResponse((response) =>
+      response.request().method() === "POST" && new URL(response.url()).pathname === "/auth/v1/recover"
+    );
     await page.getByRole("button", { name: "Send Reset Link" }).click();
+    const recovery = await recoveryResponse;
+    if (!recovery.ok()) {
+      const details = await recovery.json() as { error_code?: string };
+      throw new Error(`Local password recovery returned ${recovery.status()} (${details.error_code ?? "unknown error"})`);
+    }
     await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
     await page.goto(await verificationLink(email, /reset/i));
     await expect(page.getByRole("heading", { name: "Set a new password" })).toBeVisible();
