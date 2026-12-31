@@ -27,7 +27,7 @@ file_size_limit = "50MiB"
 
 [auth]
 site_url = "http://localhost:3000"
-additional_redirect_urls = ["http://localhost:3000/api/auth/callback", "http://localhost:3000/api/auth/callback?type=recovery"]
+additional_redirect_urls = ["http://localhost:3000/api/auth/callback", "http://localhost:3000/api/auth/callback?type=recovery", "http://localhost:3100/api/auth/callback", "http://localhost:3100/api/auth/callback?type=recovery"]
 enable_signup = true
 minimum_password_length = 8
 

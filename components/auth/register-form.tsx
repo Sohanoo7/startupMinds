@@ -6,8 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Loader2, Zap, Search, CheckCircle2 } from "lucide-react";
-import { toast } from "sonner";
+import { Eye, EyeOff, Loader2, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,8 +14,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { createClient } from "@/lib/supabase/client";
 
 const schema = z.object({
-  full_name: z.string().min(2, "Name must be at least 2 characters"),
-  email: z.string().email("Invalid email address"),
+  full_name: z.string().trim().min(2, "Name must be at least 2 characters"),
+  email: z.string().trim().email("Invalid email address"),
   password: z
     .string()
     .min(8, "Password must be at least 8 characters")
@@ -27,10 +26,8 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
-const ROLE_BENEFITS: Record<string, { perks: string[]; icon: React.ElementType; color: string }> = {
+const ROLE_BENEFITS: Record<FormData["role"], { perks: string[] }> = {
   founder: {
-    icon: Zap,
-    color: "border-blue-500 bg-blue-50 dark:bg-blue-950/30",
     perks: [
       "AI-powered pitch analysis",
       "Investor matching algorithm",
@@ -39,8 +36,6 @@ const ROLE_BENEFITS: Record<string, { perks: string[]; icon: React.ElementType; 
     ],
   },
   investor: {
-    icon: Search,
-    color: "border-purple-500 bg-purple-50 dark:bg-purple-950/30",
     perks: [
       "Curated, pre-screened deal flow",
       "AI compatibility matching",
@@ -55,6 +50,7 @@ export function RegisterForm() {
   const searchParams = useSearchParams();
   const defaultRole = searchParams.get("role") === "investor" ? "investor" : "founder";
   const [showPassword, setShowPassword] = useState(false);
+  const [signupError, setSignupError] = useState("");
   const supabase = createClient();
 
   const {
@@ -72,42 +68,47 @@ export function RegisterForm() {
   const roleInfo = ROLE_BENEFITS[role];
 
   async function onSubmit(data: FormData) {
-    const { data: authData, error } = await supabase.auth.signUp({
-      email: data.email,
-      password: data.password,
-      options: {
-        data: { full_name: data.full_name, role: data.role },
-        emailRedirectTo: `${window.location.origin}/api/auth/callback`,
-      },
-    });
-
-    if (error) { toast.error(error.message); return; }
-
-    if (authData.session) {
-      router.replace(`/dashboard/${data.role}`);
-      router.refresh();
-    } else {
-      toast.success("Check your email for a confirmation link.");
-      router.push("/login?confirmed=pending");
+    setSignupError("");
+    try {
+      const { data: authData, error } = await supabase.auth.signUp({
+        email: data.email,
+        password: data.password,
+        options: {
+          data: { full_name: data.full_name, role: data.role },
+          emailRedirectTo: `${window.location.origin}/api/auth/callback`,
+        },
+      });
+      if (error) {
+        setSignupError(error.message);
+      } else if (authData.session) {
+        window.location.replace("/dashboard");
+      } else {
+        router.replace("/login?confirmed=pending");
+      }
+    } catch {
+      setSignupError("The account service could not be reached. Please try again.");
     }
   }
 
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight">Create your account</h2>
+        <h1 className="text-2xl font-bold tracking-tight">Create your account</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           Choose a workspace for fundraising or investing.
         </p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {signupError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{signupError}</p>}
         {/* Role selection */}
         <div className="space-y-2">
           <Label className="text-sm">I want to...</Label>
           <RadioGroup
             value={role}
-            onValueChange={(v) => setValue("role", v as "founder" | "investor")}
+            onValueChange={(value) => {
+              if (value === "founder" || value === "investor") setValue("role", value);
+            }}
             className="grid grid-cols-2 gap-3"
           >
             {[
@@ -132,7 +133,7 @@ export function RegisterForm() {
           </RadioGroup>
 
           {/* Role perks */}
-          <div className={`rounded-xl border-2 p-3 transition-all ${roleInfo.color}`}>
+          <div className="rounded-xl border border-border bg-accent p-3">
             <p className="text-xs font-semibold mb-2 text-foreground">What you&apos;ll get:</p>
             <div className="space-y-1">
               {roleInfo.perks.map((perk) => (

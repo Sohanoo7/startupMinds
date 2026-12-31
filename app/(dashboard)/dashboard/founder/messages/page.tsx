@@ -1,14 +1,11 @@
 export const dynamic = "force-dynamic";
 
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireWorkspace } from "@/lib/supabase/workspace";
 import MessagingPage from "@/components/messaging/messaging-page";
 
 export default async function FounderMessagesPage({ searchParams }: { searchParams: Promise<{ conversation?: string }> }) {
   const { conversation } = await searchParams;
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase, user } = await requireWorkspace("founder");
 
   // Fetch conversations the user is part of
   const { data: conversations } = await supabase

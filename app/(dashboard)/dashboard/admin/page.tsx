@@ -1,21 +1,9 @@
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { requireWorkspace } from "@/lib/supabase/workspace";
 import { AdminOverview } from "@/components/dashboard/admin/overview";
 
 export default async function AdminDashboardPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase } = await requireWorkspace("admin");
 
-  const { data: userProfile } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (!["sub_admin", "super_admin"].includes(userProfile?.role ?? "")) {
-    redirect("/dashboard/founder");
-  }
 
   const [
     { count: totalUsers },

@@ -1,11 +1,8 @@
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { requireWorkspace } from "@/lib/supabase/workspace";
 import { KYCPage } from "@/components/investor/kyc-page";
 
 export default async function InvestorKYCPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase, user } = await requireWorkspace("investor");
 
   const { data: investor } = await supabase
     .from("investors")

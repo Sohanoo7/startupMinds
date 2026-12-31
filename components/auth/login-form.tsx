@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,20 +13,31 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { createClient } from "@/lib/supabase/client";
-import { getDashboardPath } from "@/lib/utils";
 
 const schema = z.object({
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  email: z.string().trim().email("Invalid email address"),
+  password: z.string().min(1, "Enter your password"),
 });
 
 type FormData = z.infer<typeof schema>;
 
-export function LoginForm({ notice }: { notice?: string }) {
-  const router = useRouter();
+const notices = {
+  inactive: "This account is unavailable. Contact your administrator.",
+  link: "That sign-in link is unavailable. Try signing in if you already confirmed your email.",
+  profile: "Your account profile is unavailable. Please sign in again.",
+  unavailable: "The account service is temporarily unavailable.",
+};
+
+export function LoginForm() {
+  const query = useSearchParams();
+  const errorCode = query.get("error") ?? "";
+  const notice = query.get("confirmed") === "pending"
+    ? "Check your email and follow the confirmation link before signing in."
+    : Object.hasOwn(notices, errorCode) ? notices[errorCode as keyof typeof notices] : undefined;
   const google = process.env.NEXT_PUBLIC_GOOGLE_OAUTH === "true";
   const linkedIn = process.env.NEXT_PUBLIC_LINKEDIN_OAUTH === "true";
   const [showPassword, setShowPassword] = useState(false);
+  const [signInError, setSignInError] = useState("");
   const supabase = createClient();
 
   const {
@@ -36,26 +47,18 @@ export function LoginForm({ notice }: { notice?: string }) {
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
   async function onSubmit(data: FormData) {
-    const { data: authData, error } = await supabase.auth.signInWithPassword({
-      email: data.email,
-      password: data.password,
-    });
-
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-
-    if (authData.user) {
-      const { data: profile } = await supabase
-        .from("users")
-        .select("role")
-        .eq("id", authData.user.id)
-        .single();
-
-      const path = getDashboardPath(profile?.role ?? "founder");
-      router.push(path);
-      router.refresh();
+    setSignInError("");
+    try {
+      const { data: auth, error } = await supabase.auth.signInWithPassword(data);
+      if (error?.code === "email_not_confirmed") {
+        setSignInError("Confirm your email using the link in your inbox before signing in.");
+      } else if (error || !auth.session) {
+        setSignInError(error?.message ?? "Sign-in couldn’t be completed. Try again.");
+      } else {
+        window.location.replace("/dashboard");
+      }
+    } catch {
+      setSignInError("We couldn’t reach the account service. Try again.");
     }
   }
 
@@ -78,7 +81,7 @@ export function LoginForm({ notice }: { notice?: string }) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">Welcome back</h2>
+        <h1 className="text-3xl font-bold tracking-tight">Welcome back</h1>
         <p className="text-muted-foreground mt-2">
           Sign in to your StartupMinds account
         </p>
@@ -114,6 +117,7 @@ export function LoginForm({ notice }: { notice?: string }) {
       </>}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {signInError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{signInError}</p>}
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <Input
@@ -150,7 +154,7 @@ export function LoginForm({ notice }: { notice?: string }) {
               type="button"
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground focus-visible:outline-2"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>

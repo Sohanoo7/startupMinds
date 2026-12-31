@@ -2,7 +2,7 @@
 
 StartupMinds is a fundraising workspace for founders, investors, and pitch reviewers. It brings startup profiles, structured pitch review, investor discovery, connection requests, and due diligence into a single Next.js application.
 
-[Live application](https://startupminds.vercel.app) · [Source repository](https://github.com/Sohanoo7/startupMinds) · [Local setup and deployment](SETUP.md)
+[Live application](https://startupminds.vercel.app) · [Recruiter demo](https://startupminds.vercel.app/demo) · [Local setup and deployment](SETUP.md) · [GitHub Actions](https://github.com/Sohanoo7/startupMinds/actions)
 
 ## Product tour
 
@@ -17,11 +17,22 @@ StartupMinds is a fundraising workspace for founders, investors, and pitch revie
 | Super administrator | Manage platform roles, account status, settings, and audit history. |
 
 <p>
- <img src="docs/screenshots/investor-registration.png" alt="Investor registration with workspace selection and email fields" width="57%">
- <img src="docs/screenshots/landing-mobile.png" alt="Responsive mobile landing page with signup buttons" width="34%">
+ <img src="docs/screenshots/investor-registration.png" alt="Investor registration with workspace selection and email fields" width="36%">
+ <img src="docs/screenshots/sign-in-dark.png" alt="StartupMinds sign-in page in the dark green theme" width="36%">
+ <img src="docs/screenshots/landing-mobile.png" alt="Responsive mobile landing page with signup buttons" width="23%">
 </p>
 
-The public product preview uses fictional companies including Gridleaf Energy, LedgerLane, and Caremesh. Sample records describe how deal stages work and carry no fundraising or usage claims.
+### Recruiter demo
+
+[Open the sample workspace](https://startupminds.vercel.app/demo) without signing in. The demo has three fictional profiles and resets on reload.
+
+| Profile | What to try |
+| --- | --- |
+| Anika Rao, founder at Gridleaf Energy | Complete a pitch preparation task and review the sample traction and fundraising targets. |
+| Dev Mehta, investor at Harbor Seed Partners | Filter the deal flow by stage, open a sample pitch, and add it to the shortlist. |
+| Mira Sen, pitch reviewer | Open Gridleaf Energy’s assigned pitch and record a sample recommendation. |
+
+![Recruiter demo with a funding-stage filter, three fictional startups, and Gridleaf Energy’s sample pitch](docs/screenshots/recruiter-demo.png)
 
 ### How a pitch reaches an investor
 
@@ -50,7 +61,7 @@ flowchart LR
 - **Backend** uses Next.js Route Handlers, Supabase Auth, PostgreSQL migrations, Storage, and Realtime.
 - **Authorization** uses authenticated sessions, application role routing, RLS, ownership checks, and PostgreSQL functions for multi-step writes. Private files use short-lived signed links.
 - **Pitch analysis** can use Groq to score pitch content and suggest improvements. The platform also has a database-backed health score and preference-based investor matching.
-- **Release** uses Vercel for hosting and GitHub Actions for build, type, lint, browser, and database checks. The production deployment was uploaded from the GitHub release source.
+- **Release** uses Vercel’s GitHub integration for deployments from `main` and GitHub Actions for build, lint, types, browser, and database checks.
 
 ## Run locally
 
@@ -72,7 +83,7 @@ Use the local API URL and client key from Supabase CLI status in `.env.local`. F
 | --- | --- |
 | TypeScript and production build | App Router routes, server and client modules, and metadata routes |
 | ESLint | Next.js and React correctness checks |
-| Playwright | Desktop and mobile public pages, registration validation, auth redirects, and API responses. The Supabase CI job also exercises sign-in, role isolation, founder onboarding, and investor document submission with a local backend. |
+| Playwright | Desktop and mobile public pages, the interactive recruiter demo, registration validation, auth redirects, and API responses. The Supabase CI job creates temporary accounts for all five roles and tests sign-in, role isolation, founder onboarding, investor document submission, email confirmation, and password recovery. |
 | PostgreSQL workflow suite | Profile permissions, pitch assignment and review, publication, investor verification, scoring, accepted connections, and private conversations and files |
 
 The repository contains the migration source and all tests. The database tests use only synthetic records and roll back their fixtures. Live email delivery and optional AI inference depend on the configured providers. Review [production configuration](SETUP.md#production) before collecting user identity documents.

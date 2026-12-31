@@ -1,12 +1,9 @@
 export const dynamic = "force-dynamic";
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireWorkspace } from "@/lib/supabase/workspace";
 import { ConnectionsPage } from "@/components/dashboard/connections-page";
 
 export default async function InvestorConnectionsPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase, user } = await requireWorkspace("investor");
 
   const { data: connections } = await supabase
     .from("connection_requests")

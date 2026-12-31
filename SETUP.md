@@ -33,7 +33,15 @@ set role = 'super_admin'
 where email = 'operator@example.com' and email_verified;
 ```
 
-Use the super admin workspace to manage additional role assignments. For disposable local QA, the repository includes `npm run seed`. Set `SEED_PASSWORD` to a strong local-only password before running it. The seed script creates fictional accounts and workflow data and is restricted to loopback Supabase endpoints.
+Use the super admin workspace to manage additional role assignments. For disposable local QA, run `npm run seed` with the local Supabase service key and a strong local-only `SEED_PASSWORD`. The seed script accepts loopback Supabase endpoints and prints the account list. Sign in with the password you set.
+
+| Local sample account | Role |
+| --- | --- |
+| `arjun.sharma@startupminds.dev` | Founder |
+| `anand.mehta@startupminds.dev` | Investor |
+| `reviewer1@startupminds.dev` | Reviewer |
+
+Recruiters can also use the [hosted sample workspace](https://startupminds.vercel.app/demo) with fictional data and no credentials.
 
 ## Verify a release
 
@@ -48,7 +56,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/workflows.sql
 
 Run the SQL suite against the local PostgreSQL instance after applying all migrations. Set `DATABASE_URL` to the local database connection string from `supabase status`. The browser tests use the production build on port 3100 by default. Set `PLAYWRIGHT_BASE_URL` to exercise a separately running instance or deployment. A local Chrome installation can be used by setting `PLAYWRIGHT_CHROME_CHANNEL=chrome`.
 
-To include the authenticated browser cases, build against your local Supabase instance and expose its local service key as `PLAYWRIGHT_SUPABASE_SERVICE_KEY` to the test runner. The suite creates only synthetic accounts and accepts a loopback Supabase URL for these cases.
+To include the authenticated browser cases, build against your local Supabase instance and expose its local service key as `PLAYWRIGHT_SUPABASE_SERVICE_KEY` to the test runner. The suite accepts a loopback Supabase URL, creates temporary synthetic accounts, and follows the signup and recovery messages captured by local Mailpit on port 54324.
 
 The happy-path walkthrough starts with a founder submitting a pitch, a reviewer completing it, and an administrator publishing it. Verify that an unapproved investor cannot see the details. Then approve a test investor's synthetic identity document, check Discovery, accept a connection, send a message, and verify that an unrelated account cannot access the conversation or either participant’s private files.
 
@@ -68,7 +76,7 @@ The database migrations create private buckets for KYC and due-diligence files. 
 | Symptom | Check |
 | --- | --- |
 | Account service unavailable | Confirm the Supabase URL and publishable key are present at build and runtime. Redeploy after editing them. |
-| “Check your email” appears but no email arrives | Check the local mail inbox or production SMTP logs and the redirect allowlist. |
+| “Check your email” appears but no email arrives | Check the local mail inbox or production SMTP logs and the redirect allowlist. Resend’s `onboarding@resend.dev` sender delivers only to the Resend account owner. Verify a sending domain in Resend for public signup and recovery. |
 | A user is sent back to their own dashboard | Role-specific routes follow the active role stored by the platform. |
 | No startups appear in Discovery | Verify the investor's approval and check that at least one pitch is published. |
 | A private download fails | Confirm migrations are applied, the file exists in the expected bucket, and your account can access it. Signed links expire after two minutes. |

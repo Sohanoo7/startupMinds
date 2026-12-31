@@ -1,16 +1,11 @@
 export const dynamic = "force-dynamic";
 
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireWorkspace } from "@/lib/supabase/workspace";
 import FounderAnalytics from "@/components/dashboard/founder/analytics";
 
 export default async function FounderAnalyticsPage() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase, user } = await requireWorkspace("founder");
 
   const { data: startup } = await supabase
     .from("startups")

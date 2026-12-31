@@ -1,5 +1,7 @@
 "use client";
 
+import { Brand } from "@/components/common/brand";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -12,7 +14,7 @@ import type { User } from "@/types";
 import {
   LayoutDashboard, Rocket, Users, BarChart3, Bell, Settings,
   MessageSquare, Briefcase, Shield, FileText, Star, Trophy,
-  Calendar, Search, X, Zap, DollarSign, UserCheck, ClipboardList,
+  Calendar, Search, X, DollarSign, UserCheck, ClipboardList,
   Database, Globe, Gavel, TrendingUp, ChevronRight,
 } from "lucide-react";
 
@@ -212,14 +214,6 @@ const ROLE_LABELS: Record<string, string> = {
   super_admin: "Super Admin",
 };
 
-const ROLE_COLORS: Record<string, string> = {
-  founder: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
-  investor: "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300",
-  reviewer: "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300",
-  sub_admin: "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300",
-  super_admin: "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300",
-};
-
 interface SidebarProps {
   user: User;
   open: boolean;
@@ -250,27 +244,19 @@ export function Sidebar({ user, open, onClose }: SidebarProps) {
       >
         {/* Logo */}
         <div className="flex h-16 items-center justify-between px-4 border-b border-sidebar-border shrink-0">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center shadow-sm">
-              <Zap className="h-4 w-4 text-primary-foreground" />
-            </div>
-            <div>
-              <span className="font-bold text-sidebar-foreground text-sm">StartupMinds</span>
-              <p className="text-[10px] text-sidebar-foreground/50 leading-none mt-0.5">AI Fundraising Platform</p>
-            </div>
-          </Link>
-          <Button variant="ghost" size="icon" className="lg:hidden text-sidebar-foreground" onClick={onClose}>
+          <Brand className="text-sm text-sidebar-foreground" />
+          <Button variant="ghost" size="icon" className="lg:hidden text-sidebar-foreground" aria-label="Close workspace menu" onClick={onClose}>
             <X className="h-5 w-5" />
           </Button>
         </div>
 
         {/* Navigation */}
         <ScrollArea className="flex-1 py-3">
-          <nav className="px-3 space-y-5">
+          <nav aria-label="Workspace navigation" className="px-3 space-y-5">
             {sections.map((section, sectionIdx) => (
               <div key={sectionIdx}>
                 {section.title && (
-                  <p className="px-3 mb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
+                  <p className="px-3 mb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/70">
                     {section.title}
                   </p>
                 )}
@@ -281,6 +267,8 @@ export function Sidebar({ user, open, onClose }: SidebarProps) {
                       <Link
                         key={item.href}
                         href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        prefetch={false}
                         onClick={onClose}
                         className={cn(
                           "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-all",
@@ -315,7 +303,7 @@ export function Sidebar({ user, open, onClose }: SidebarProps) {
             </Avatar>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold text-sidebar-foreground truncate">{user.full_name}</p>
-              <span className={cn("inline-block text-[10px] font-medium px-1.5 py-0.5 rounded-full mt-0.5", ROLE_COLORS[user.role] ?? "bg-gray-100 text-gray-700")}>
+              <span className="mt-0.5 inline-block rounded-full bg-sidebar-accent px-1.5 py-0.5 text-[10px] font-medium text-sidebar-accent-foreground">
                 {ROLE_LABELS[user.role]}
               </span>
             </div>

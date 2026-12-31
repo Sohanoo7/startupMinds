@@ -109,8 +109,6 @@ export function InvestorOverview({ investor, crmRecords, matches }: InvestorOver
       icon: Briefcase,
       change: "Active deal opportunities",
       href: "/dashboard/investor/crm",
-      color: "text-blue-600",
-      bg: "bg-blue-50 dark:bg-blue-950",
     },
     {
       label: "AI Matches",
@@ -118,8 +116,6 @@ export function InvestorOverview({ investor, crmRecords, matches }: InvestorOver
       icon: Zap,
       change: "Startups matching your thesis",
       href: "/dashboard/investor/matches",
-      color: "text-purple-600",
-      bg: "bg-purple-50 dark:bg-purple-950",
     },
     {
       label: "Investments Made",
@@ -127,8 +123,6 @@ export function InvestorOverview({ investor, crmRecords, matches }: InvestorOver
       icon: DollarSign,
       change: "Deals closed via platform",
       href: "/dashboard/investor/portfolio",
-      color: "text-green-600",
-      bg: "bg-green-50 dark:bg-green-950",
     },
     {
       label: "Total Tracked",
@@ -136,8 +130,6 @@ export function InvestorOverview({ investor, crmRecords, matches }: InvestorOver
       icon: BarChart3,
       change: "Companies in pipeline",
       href: "/dashboard/investor/crm",
-      color: "text-amber-600",
-      bg: "bg-amber-50 dark:bg-amber-950",
     },
   ];
 
@@ -179,10 +171,10 @@ export function InvestorOverview({ investor, crmRecords, matches }: InvestorOver
       {isKYCPending && (
         <div className={`flex items-start gap-3 rounded-xl border p-4 ${
           investor.kyc_status === "under_review"
-            ? "border-blue-400/50 bg-blue-50 dark:bg-blue-950/30"
+            ? "border-ring/40 bg-accent"
             : "border-orange-400/50 bg-orange-50 dark:bg-orange-950/30"
         }`}>
-          <AlertCircle className={`h-5 w-5 mt-0.5 shrink-0 ${investor.kyc_status === "under_review" ? "text-blue-500" : "text-orange-500"}`} />
+          <AlertCircle className={`h-5 w-5 mt-0.5 shrink-0 ${investor.kyc_status === "under_review" ? "text-primary" : "text-orange-500"}`} />
           <div className="flex-1">
             <p className="font-semibold text-sm">
               {investor.kyc_status === "under_review" ? "KYC Verification In Progress" : "KYC Verification Required"}
@@ -221,8 +213,8 @@ export function InvestorOverview({ investor, crmRecords, matches }: InvestorOver
               <CardContent className="pt-5 pb-4">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{stat.label}</span>
-                  <div className={`rounded-lg ${stat.bg} p-1.5`}>
-                    <stat.icon className={`h-4 w-4 ${stat.color}`} />
+                  <div className="rounded-lg bg-accent p-1.5">
+                    <stat.icon className="size-4 text-accent-foreground" />
                   </div>
                 </div>
                 <p className="text-3xl font-black tracking-tight">{stat.value}</p>

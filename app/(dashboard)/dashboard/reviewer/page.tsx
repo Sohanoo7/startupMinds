@@ -1,11 +1,8 @@
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { requireWorkspace } from "@/lib/supabase/workspace";
 import { ReviewerOverview } from "@/components/dashboard/reviewer/overview";
 
 export default async function ReviewerDashboardPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase, user } = await requireWorkspace("reviewer");
 
   const { data: assignedPitches } = await supabase
     .from("pitches")

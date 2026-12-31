@@ -1,11 +1,8 @@
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { requireWorkspace } from "@/lib/supabase/workspace";
 import { StartupProfileForm } from "@/components/startup/profile-form";
 
 export default async function StartupProfilePage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase, user } = await requireWorkspace("founder");
 
   const { data: startup } = await supabase
     .from("startups")

@@ -1,16 +1,11 @@
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { requireWorkspace } from "@/lib/supabase/workspace";
 import { AdminEventsPage } from "@/components/dashboard/admin/events-page";
 
 export const dynamic = "force-dynamic";
 
 export default async function SuperAdminEvents() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase, user } = await requireWorkspace("super-admin");
 
-  const { data: profile } = await supabase.from("users").select("role").eq("id", user.id).single();
-  if (profile?.role !== "super_admin") redirect("/dashboard/admin");
 
   const { data: events } = await supabase
     .from("events")

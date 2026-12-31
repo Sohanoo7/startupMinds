@@ -1,13 +1,10 @@
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { requireWorkspace } from "@/lib/supabase/workspace";
 import { ReviewerMyReviewsPage } from "@/components/dashboard/reviewer/my-reviews-page";
 
 export const dynamic = "force-dynamic";
 
 export default async function ReviewerReviews() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase, user } = await requireWorkspace("reviewer");
 
   const { data: reviews } = await supabase
     .from("pitch_reviews")

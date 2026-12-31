@@ -25,6 +25,38 @@ test("signup falls back to founder for unknown roles and validates form fields",
   await expect(page.getByText("Password must be at least 8 characters")).toBeVisible();
 });
 
+test("recruiter demo supports all three roles on desktop and mobile", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  await page.getByRole("link", { name: "Explore the demo" }).click();
+  await expect(page.getByRole("heading", { name: "Sample fundraising workspace" })).toBeVisible();
+  await page.getByLabel("Filter by funding stage").selectOption("Pre-seed");
+  const companies = page.getByRole("list", { name: "Sample companies" });
+  await expect(companies.getByRole("listitem")).toHaveCount(1);
+  await expect(companies.getByRole("button", { name: /LedgerLane/ })).toBeVisible();
+  await page.getByRole("button", { name: "Shortlist", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Shortlisted", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Founder", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Attach the sample pitch outline" }).check();
+  await expect(page.getByRole("status")).toHaveText("3 of 4 steps completed");
+  await page.getByRole("button", { name: "Reviewer", exact: true }).click();
+  await page.getByRole("radio", { name: "Recommend approval" }).check();
+  await expect(page.getByRole("status")).toHaveText("Demo recommendation saved");
+  await page.getByRole("button", { name: "Investor", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Shortlisted", exact: true })).toBeVisible();
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator("html")).toHaveClass(/\blight\b/);
+  await page.getByRole("button", { name: "Toggle color theme" }).click();
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  expect(errors).toEqual([]);
+});
+
 test("signed-out visitors are redirected from role pages and password reset", async ({ page }) => {
   await page.goto("/dashboard/super-admin/users");
   await expect(page).toHaveURL(/\/login$/);

@@ -1,13 +1,10 @@
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { requireWorkspace } from "@/lib/supabase/workspace";
 import { DealRoomsPage } from "@/components/dashboard/deal-rooms-page";
 
 export const dynamic = "force-dynamic";
 
 export default async function InvestorDealRoomsPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase, user } = await requireWorkspace("investor");
 
   const { data: investor } = await supabase
     .from("investors")

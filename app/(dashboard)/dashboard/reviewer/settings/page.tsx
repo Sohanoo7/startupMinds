@@ -1,13 +1,10 @@
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { requireWorkspace } from "@/lib/supabase/workspace";
 import SettingsPage from "@/components/dashboard/settings-page";
 
 export const dynamic = "force-dynamic";
 
 export default async function ReviewerSettings() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase, user } = await requireWorkspace("reviewer");
 
   const { data: profile } = await supabase.rpc("get_my_profile");
   const { data: preferences } = await supabase.from("notification_preferences").select("*").eq("user_id", user.id).single();

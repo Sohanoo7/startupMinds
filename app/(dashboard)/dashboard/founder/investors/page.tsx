@@ -1,13 +1,10 @@
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { requireWorkspace } from "@/lib/supabase/workspace";
 import { FounderInvestorsPage } from "@/components/dashboard/founder/investors-page";
 
 export const dynamic = "force-dynamic";
 
 export default async function FounderInvestorsRoute() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase, user } = await requireWorkspace("founder");
 
   const { data: startup } = await supabase
     .from("startups")

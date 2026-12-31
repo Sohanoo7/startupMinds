@@ -1,11 +1,9 @@
-import { createClient } from "@/lib/supabase/server";
+import { requireWorkspace } from "@/lib/supabase/workspace";
 import { redirect } from "next/navigation";
 import { InvestorCRM } from "@/components/investor/crm";
 
 export default async function CRMPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase, user } = await requireWorkspace("investor");
 
   const { data: investor } = await supabase
     .from("investors")

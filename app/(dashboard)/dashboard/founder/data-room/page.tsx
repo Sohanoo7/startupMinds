@@ -1,13 +1,10 @@
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { requireWorkspace } from "@/lib/supabase/workspace";
 import { DataRoomPage } from "@/components/dashboard/data-room-page";
 
 export const dynamic = "force-dynamic";
 
 export default async function FounderDataRoomPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase, user } = await requireWorkspace("founder");
 
   const { data: startup } = await supabase
     .from("startups")

@@ -1,13 +1,10 @@
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { requireWorkspace } from "@/lib/supabase/workspace";
 import { LeaderboardPage } from "@/components/dashboard/leaderboard-page";
 
 export const dynamic = "force-dynamic";
 
 export default async function InvestorLeaderboard() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase } = await requireWorkspace("investor");
 
   const { data: startups } = await supabase
     .rpc("rank_startups", { p_type: "health_score", p_limit: 50 });

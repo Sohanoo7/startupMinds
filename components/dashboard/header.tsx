@@ -1,7 +1,7 @@
 "use client";
 
-import { Menu, Bell, Moon, Sun, Search, LogOut, Users, Building2, HelpCircle } from "lucide-react";
-import { useTheme } from "next-themes";
+import { Menu, Bell, Search, LogOut, Users, Building2, HelpCircle } from "lucide-react";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
 import { getInitials } from "@/lib/utils";
 import { useNotificationsStore } from "@/store/notifications";
+import { ThemeToggle } from "@/components/common/theme-toggle";
 import type { User } from "@/types";
 import Link from "next/link";
 
@@ -35,7 +36,6 @@ interface SearchResult {
 
 export function Header({ user, onMenuClick }: HeaderProps) {
   const router = useRouter();
-  const { theme, setTheme } = useTheme();
   const { unreadCount } = useNotificationsStore();
   const supabase = createClient();
   const [query, setQuery] = useState("");
@@ -93,28 +93,33 @@ export function Header({ user, onMenuClick }: HeaderProps) {
   }, [query, supabase]);
 
   async function signOut() {
-    await supabase.auth.signOut();
-    router.push("/login");
-    router.refresh();
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (error) {
+      toast.error("Sign-out could not be completed. Please try again.");
+      return;
+    }
+    window.location.replace("/login");
   }
 
   return (
-    <header className="flex h-16 items-center gap-4 border-b bg-background px-6">
+    <header className="flex h-16 items-center gap-2 border-b bg-background px-3 sm:gap-4 sm:px-6">
       <Button
         variant="ghost"
         size="icon"
         className="lg:hidden"
+        aria-label="Open workspace menu"
         onClick={onMenuClick}
       >
         <Menu className="h-5 w-5" />
       </Button>
 
-      <div className="flex-1 max-w-md relative" ref={searchRef}>
+      <div className="relative min-w-0 flex-1 max-w-md" ref={searchRef}>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search startups, investors…"
-            className="pl-9 pr-16 bg-muted border-0"
+            className="pl-9 bg-muted border-0"
+            aria-label="Search startups and investors"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -123,11 +128,6 @@ export function Header({ user, onMenuClick }: HeaderProps) {
             }}
             onFocus={() => results.length > 0 && setShowResults(true)}
           />
-          {!query && (
-            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 hidden sm:inline-flex h-5 items-center gap-1 rounded border bg-background px-1.5 text-[10px] font-medium text-muted-foreground opacity-60">
-              ⌘K
-            </kbd>
-          )}
         </div>
         {showResults && (
           <div className="absolute top-full mt-1 w-full bg-background border rounded-lg shadow-lg z-50 overflow-hidden">
@@ -144,13 +144,13 @@ export function Header({ user, onMenuClick }: HeaderProps) {
                       onClick={() => {
                         setQuery("");
                         setShowResults(false);
-                        router.push(`/profile/${r.id}`);
+                        router.push(r.type === "startup" ? `/startups/${r.id}` : `/profile/${r.id}`);
                       }}
                     >
-                      <div className={`p-1.5 rounded-full ${r.type === "startup" ? "bg-blue-100 dark:bg-blue-900" : "bg-purple-100 dark:bg-purple-900"}`}>
+                      <div className="rounded-full bg-accent p-1.5 text-accent-foreground">
                         {r.type === "startup"
-                          ? <Building2 className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-                          : <Users className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
+                          ? <Building2 className="size-3.5" />
+                          : <Users className="size-3.5" />
                         }
                       </div>
                       <div className="min-w-0">
@@ -176,14 +176,7 @@ export function Header({ user, onMenuClick }: HeaderProps) {
           </Link>
         </Button>
 
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-        >
-          <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-          <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-        </Button>
+        <ThemeToggle />
 
         {(user.role === "founder" || user.role === "investor") && (
         <Button variant="ghost" size="icon" className="relative" asChild>
@@ -200,7 +193,7 @@ export function Header({ user, onMenuClick }: HeaderProps) {
         )}
 
         <DropdownMenu>
-          <DropdownMenuTrigger className="outline-none">
+          <DropdownMenuTrigger className="rounded-full focus-visible:outline-2 focus-visible:outline-ring" aria-label="Account menu">
             <Avatar className="h-9 w-9 cursor-pointer">
               <AvatarImage src={user.avatar_url ?? ""} alt={user.full_name} />
               <AvatarFallback className="bg-primary text-primary-foreground text-xs">

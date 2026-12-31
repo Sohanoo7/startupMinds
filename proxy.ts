@@ -10,7 +10,7 @@ export const config = {
     "/dashboard/:path*",
     "/login",
     "/register",
-    "/forgot-password",
-    "/api/:path*",
+    "/reset-password",
+    "/api/:group(admin|analytics|connections|conversations|health-score|kyc|matchmaking|notifications|pitch)/:path*",
   ],
 };
