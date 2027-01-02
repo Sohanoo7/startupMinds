@@ -126,6 +126,7 @@ test("signup confirmation and password reset work through real auth emails", asy
     await expect(page).toHaveURL(/\/login$/);
 
     await page.getByRole("link", { name: "Forgot password?" }).click();
+    await expect(page.getByRole("heading", { name: "Reset password", exact: true })).toBeVisible();
     await page.getByLabel("Email", { exact: true }).fill(email);
     const recoveryResponse = page.waitForResponse((response) =>
       response.request().method() === "POST" && new URL(response.url()).pathname === "/auth/v1/recover"

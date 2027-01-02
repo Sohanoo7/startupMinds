@@ -201,4 +201,14 @@ BEGIN
 END;
 $$;
 
+SET LOCAL ROLE anon;
+DO $$
+BEGIN
+  IF NOT public.workspace_ready() THEN
+    RAISE EXCEPTION 'The public readiness check must be able to verify the private schema';
+  END IF;
+END;
+$$;
+RESET ROLE;
+
 ROLLBACK;

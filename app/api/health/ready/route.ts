@@ -1,4 +1,5 @@
 import { observe } from "@/lib/api/observability";
+import { createClient } from "@supabase/supabase-js";
 
 export const GET = observe("/api/health/ready", async () => {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -6,14 +7,12 @@ export const GET = observe("/api/health/ready", async () => {
   let ready = false;
   if (url && key) {
     try {
-      const response = await fetch(new URL("/rest/v1/rpc/workspace_ready", url), {
-        method: "POST",
-        cache: "no-store",
-        headers: { apikey: key, "Content-Type": "application/json" },
-        body: "{}",
-        signal: AbortSignal.timeout(3500),
+      const supabase = createClient(url, key, {
+        auth: { autoRefreshToken: false, persistSession: false },
+        global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
       });
-      ready = response.ok && await response.json() === true;
+      const { data, error } = await supabase.rpc("workspace_ready").abortSignal(AbortSignal.timeout(3500));
+      ready = !error && data === true;
     } catch {
       // A timeout or unavailable backend leaves the service unready.
     }

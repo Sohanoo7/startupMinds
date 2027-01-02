@@ -144,7 +144,7 @@ GRANT EXECUTE ON FUNCTION public.restore_pitch_version(uuid) TO authenticated;
 -- Dependency readiness exposes one boolean and reads no private records.
 CREATE FUNCTION public.workspace_ready()
 RETURNS boolean
-LANGUAGE sql STABLE SET search_path = ''
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
   SELECT to_regclass('public.pitches') IS NOT NULL
     AND to_regclass('startupminds_internal.request_budgets') IS NOT NULL
