@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -169,6 +169,13 @@ export function LoginForm() {
           Sign In
         </Button>
       </form>
+
+      <div className="space-y-2 rounded-xl border border-border bg-card p-3 text-center">
+        <Button variant="outline" className="w-full" asChild>
+          <Link href="/demo">Continue as demo user <ArrowRight className="size-4" aria-hidden="true" /></Link>
+        </Button>
+        <p className="text-xs text-muted-foreground">Try the founder, investor, and reviewer workspaces with fictional data.</p>
+      </div>
 
       <p className="text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{" "}

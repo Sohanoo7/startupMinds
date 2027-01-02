@@ -1,5 +1,11 @@
 import { Resend } from "resend";
 
+const htmlEntities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => htmlEntities[character]);
+}
+
 // Lazy instantiation — avoids build-time crash when RESEND_API_KEY is not set
 function getResend() {
   if (!process.env.RESEND_API_KEY || process.env.RESEND_API_KEY.startsWith("re_placeholder")) {
@@ -100,10 +106,10 @@ export async function sendConnectionRequestEmail(
     html: `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #6366f1;">New Connection Request</h2>
-        <p>Hi ${receiverName}, <strong>${senderName}</strong> wants to connect with you on StartupMinds.</p>
-        ${message ? `<blockquote style="border-left: 4px solid #6366f1; padding-left: 16px; margin: 16px 0;">${message}</blockquote>` : ""}
-        <a href="${APP_URL}/dashboard/connections" style="background: #6366f1; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; display: inline-block; margin-top: 16px;">
-          View Request
+        <p>Hi ${escapeHtml(receiverName)}, <strong>${escapeHtml(senderName)}</strong> wants to connect with you on StartupMinds.</p>
+        ${message ? `<blockquote style="border-left: 4px solid #6366f1; padding-left: 16px; margin: 16px 0;">${escapeHtml(message)}</blockquote>` : ""}
+        <a href="${APP_URL}/dashboard" style="background: #6366f1; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; display: inline-block; margin-top: 16px;">
+          Open Workspace
         </a>
       </div>
     `,
@@ -124,10 +130,10 @@ export async function sendConnectionAcceptedEmail(
     html: `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #6366f1;">Connection Accepted! 🎉</h2>
-        <p>Hi ${senderName}, <strong>${receiverName}</strong> has accepted your connection request on StartupMinds.</p>
+        <p>Hi ${escapeHtml(senderName)}, <strong>${escapeHtml(receiverName)}</strong> has accepted your connection request on StartupMinds.</p>
         <p>You can now message each other directly through the platform.</p>
-        <a href="${APP_URL}/dashboard/messages" style="background: #6366f1; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; display: inline-block; margin-top: 16px;">
-          Send a Message
+        <a href="${APP_URL}/dashboard" style="background: #6366f1; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; display: inline-block; margin-top: 16px;">
+          Open Workspace
         </a>
       </div>
     `,

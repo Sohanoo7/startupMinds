@@ -1,7 +1,9 @@
+import { observe } from "@/lib/api/observability";
+import { checkRequestBudget } from "@/lib/api/request-budget";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-export async function POST(req: NextRequest) {
+export const POST = observe("/api/matchmaking", async () => {
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -14,6 +16,8 @@ export async function POST(req: NextRequest) {
     if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
       return NextResponse.json({ error: "Matchmaking is not configured" }, { status: 503 });
     }
+    const limited = await checkRequestBudget(supabase, "matchmaking");
+    if (limited) return limited;
     const adminSupabase = createAdminClient();
 
     // Get all published startups with pitches
@@ -79,11 +83,11 @@ export async function POST(req: NextRequest) {
       const { error } = await adminSupabase
         .from("startup_matches")
         .upsert(inserts, { onConflict: "startup_id,investor_id", ignoreDuplicates: false });
-      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      if (error) return NextResponse.json({ error: "Could not save matches" }, { status: 500 });
     }
 
     return NextResponse.json({ matched: matchCount });
   } catch (e) {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
-}
+});

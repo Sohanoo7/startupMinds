@@ -71,6 +71,23 @@ The happy-path walkthrough starts with a founder submitting a pitch, a reviewer 
 
 The database migrations create private buckets for KYC and due-diligence files. Apply them before testing uploads. Use test documents without personal identifiers for QA. Schedule event reminders through `vercel.json` and set `CRON_SECRET` on the deployment. Groq and Resend can be configured independently of account creation and review.
 
+### Release verification and recovery
+
+| Area | How to verify |
+| --- | --- |
+| Authentication and authorization | Supabase Auth manages real accounts. Check role redirects, RLS, and private storage with signed-in fixtures. The browser demo creates no account or privileged session. |
+| Input validation and errors | Check malformed pitch, score, and connection inputs return 400. Verify ownership errors and generic provider failures in CI. |
+| Transactions and migrations | Apply written migrations before the release. Pitch restoration and its audit entry commit in one transaction. The SQL suite covers that transaction, collaboration, and role isolation. |
+| API rate limits | Supabase Auth handles login and email budgets. Pitch analysis, restore, health scores, and matching have database-backed per-account, per-operation budgets. Verify 429 and Retry-After on a disposable account. |
+| Automated testing and dependency scanning | GitHub Actions runs type checks, lint, build, npm audit, browser tests, and migration/SQL checks. Review the actual results for the release commit. |
+| Secret management | Use Vercel sensitive settings and Supabase service configuration. The public publishable key is browser-visible and protected by RLS. Keep service, SMTP, cron, and AI credentials server-side. |
+| Deployment, monitoring, and logging | Match Vercel's production commit to GitHub. Probe `/api/health` for configuration and `/api/health/ready` for database readiness. Inspect Vercel request logs and Supabase Auth logs when investigating failures. Sensitive requests record a generated request ID, route, status, and duration. |
+| Performance, accessibility, and mobile | Time five uncached browser sessions at handset and desktop sizes. Check that guest access loads quickly, has keyboard entry and exit, and never waits on a private API. |
+| Backup and recovery | CI exercises a table backup and transactional restore with synthetic settings. For production, keep encrypted PostgreSQL dumps off-site and test a restore in a separate project. Copy Storage objects separately. |
+| Code review, security testing, and rollback | Review changed migrations, permission grants, request validation, dependency changes, and role-boundary tests. If a release fails, restore the prior good Vercel deploy and verify both health endpoints. Additive migration objects can stay in place while the app is rolled back. |
+
+Production backups can contain identity records. Keep exports in restricted, encrypted storage and restore to an isolated environment. Supabase Free requires an operator-managed backup schedule. [Supabase database backups](https://supabase.com/docs/guides/platform/backups) · [Vercel Instant Rollback](https://vercel.com/docs/instant-rollback)
+
 ### Troubleshooting
 
 | Symptom | Check |

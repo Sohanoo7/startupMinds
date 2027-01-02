@@ -1,10 +1,12 @@
+import { observe } from "@/lib/api/observability";
+import { checkRequestBudget } from "@/lib/api/request-budget";
 import { z } from "zod";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { analyzePitch } from "@/lib/ai/pitch-analysis";
 
 export const maxDuration = 45;
 
-export async function POST(request: Request) {
+export const POST = observe("/api/pitch/analyze", async (request) => {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -33,6 +35,9 @@ export async function POST(request: Request) {
     return Response.json({ error: "Pitch analysis is unavailable" }, { status: 503 });
   }
 
+  const limited = await checkRequestBudget(supabase, "pitch_analysis");
+  if (limited) return limited;
+
   const { id, startup_id, updated_at, ai_quality_score, status, startups, ...content } = pitch;
   try {
     const analysis = await analyzePitch(content, apiKey);
@@ -51,4 +56,4 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ error: "The analysis provider is unavailable. Try again later." }, { status: 502 });
   }
-}
+});

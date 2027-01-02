@@ -71,6 +71,14 @@ for (const workspace of workspaces) {
       await expect(page.getByRole("heading", { name: workspace.heading, exact: true })).toBeVisible();
 
       if (workspace.role === "founder") {
+        const readiness = await page.request.get("/api/health/ready");
+        expect(readiness.status()).toBe(200);
+        expect(await readiness.json()).toEqual({ status: "ready" });
+        const invalid = await page.request.post("/api/pitch/restore", {
+          headers: { "Content-Type": "application/json" }, data: "{",
+        });
+        expect(invalid.status()).toBe(400);
+        expect(invalid.headers()["x-request-id"]).toBeTruthy();
         await page.goto("/dashboard/super-admin/users");
         await expect(page).toHaveURL(/\/dashboard\/founder$/);
         await page.getByRole("main").locator('a[href="/dashboard/founder/startup"]').first().click();

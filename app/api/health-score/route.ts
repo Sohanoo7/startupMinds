@@ -1,26 +1,25 @@
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { NextRequest, NextResponse } from "next/server";
+import { checkRequestBudget } from "@/lib/api/request-budget";
+import { observe } from "@/lib/api/observability";
 
-export async function POST(req: NextRequest) {
-  try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+const scoreInput = z.object({ startup_id: z.uuid() });
 
-    const { startup_id } = await req.json();
-    if (!startup_id) return NextResponse.json({ error: "startup_id required" }, { status: 400 });
+export const POST = observe("/api/health-score", async (request) => {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-    // Verify ownership
-    const { data: startup } = await supabase.from("startups").select("founder_id").eq("id", startup_id).single();
-    if (!startup || startup.founder_id !== user.id) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+  const input = scoreInput.safeParse(await request.json().catch(() => null));
+  if (!input.success) return Response.json({ error: "A valid startup ID is required" }, { status: 400 });
+  const limited = await checkRequestBudget(supabase, "health_score");
+  if (limited) return limited;
 
-    const { data: score, error } = await supabase.rpc("compute_startup_health_score", { p_startup_id: startup_id });
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-    return NextResponse.json({ score });
-  } catch (e) {
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
-}
+  const { data: startup, error: lookupError } = await supabase
+    .from("startups").select("id").eq("id", input.data.startup_id).eq("founder_id", user.id).maybeSingle();
+  if (lookupError) return Response.json({ error: "Could not read the startup" }, { status: 500 });
+  if (!startup) return Response.json({ error: "Startup not found" }, { status: 404 });
+  const { data: score, error } = await supabase.rpc("compute_startup_health_score", { p_startup_id: startup.id });
+  if (error) return Response.json({ error: "Could not calculate the score" }, { status: 500 });
+  return Response.json({ score });
+});

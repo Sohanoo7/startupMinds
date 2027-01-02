@@ -30,6 +30,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm run type-check
       - run: npm run build
@@ -54,6 +55,14 @@ jobs:
       - run: supabase start
       - run: supabase db reset
       - run: docker exec -i supabase_db_startupminds psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/database/workflows.sql
+      - name: Restore a PostgreSQL backup in the disposable database
+        run: |
+          set -o pipefail
+          docker exec supabase_db_startupminds pg_dump -U postgres -d postgres --data-only --table=public.platform_settings |
+            docker exec -i supabase_db_startupminds psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+              -c 'BEGIN; DELETE FROM public.platform_settings;' -f - \
+              -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM public.platform_settings WHERE key = 'platform_name') THEN RAISE EXCEPTION 'Backup restore verification failed'; END IF; END \$\$;" \
+              -c 'ROLLBACK'
       - run: npm ci
       - name: Configure the local test application
         run: |

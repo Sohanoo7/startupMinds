@@ -149,4 +149,56 @@ BEGIN
 END;
 $$;
 
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+INSERT INTO public.pitches (id, startup_id, company_overview)
+VALUES ('00000000-0000-4000-8000-000000000013', '00000000-0000-4000-8000-000000000011', 'Before restore');
+INSERT INTO public.pitch_versions (id, pitch_id, startup_id, version, snapshot, created_by)
+VALUES ('00000000-0000-4000-8000-000000000014', '00000000-0000-4000-8000-000000000013',
+  '00000000-0000-4000-8000-000000000011', 1, '{"company_overview":"After restore","status":"published"}', auth.uid());
+SELECT public.restore_pitch_version('00000000-0000-4000-8000-000000000014');
+DO $$
+DECLARE
+  limited boolean := false;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.pitches WHERE id = '00000000-0000-4000-8000-000000000013'
+    AND company_overview = 'After restore' AND status = 'draft') THEN
+    RAISE EXCEPTION 'Restoring a version must copy content without publishing the pitch';
+  END IF;
+  FOR attempt IN 1..10 LOOP
+    limited := (public.consume_request_budget('matchmaking') > 0) OR limited;
+  END LOOP;
+  IF NOT limited OR public.consume_request_budget('health_score') <> 0 THEN
+    RAISE EXCEPTION 'A saturated budget must reject requests within its own operation';
+  END IF;
+END;
+$$;
+
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000005', true);
+DO $$
+BEGIN
+  IF public.consume_request_budget('matchmaking') <> 0 THEN
+    RAISE EXCEPTION 'Another account must have its own request budget';
+  END IF;
+  BEGIN
+    PERFORM public.restore_pitch_version('00000000-0000-4000-8000-000000000014');
+    RAISE EXCEPTION 'Unrelated accounts must not restore a pitch';
+  EXCEPTION WHEN no_data_found THEN NULL;
+  END;
+END;
+$$;
+
+RESET ROLE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.audit_logs WHERE action = 'pitch_version_restored'
+    AND entity_id = '00000000-0000-4000-8000-000000000013') THEN
+    RAISE EXCEPTION 'The successful restore must be audited';
+  END IF;
+  IF has_function_privilege('anon', 'public.consume_request_budget(text)', 'EXECUTE')
+    OR has_function_privilege('anon', 'public.restore_pitch_version(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Anonymous clients must not consume protected budgets or restore pitches';
+  END IF;
+END;
+$$;
+
 ROLLBACK;

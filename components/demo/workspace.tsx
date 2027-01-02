@@ -50,9 +50,12 @@ export function DemoWorkspace() {
       <header className="border-b border-white/15 bg-brand-forest text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <Brand />
-          <Link href="/login" className="inline-flex items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-sm font-medium hover:bg-white/10">
-            Sign in <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href="/" className="text-sm font-medium text-brand-mint hover:underline">Exit demo</Link>
+            <Link href="/login" className="inline-flex items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-sm font-medium hover:bg-white/10">
+              Sign in <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:py-12">

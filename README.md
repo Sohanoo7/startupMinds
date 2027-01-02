@@ -24,7 +24,7 @@ StartupMinds is a fundraising workspace for founders, investors, and pitch revie
 
 ### Recruiter demo
 
-[Open the sample workspace](https://startupminds.vercel.app/demo) without signing in. The demo has three fictional profiles and resets on reload.
+Choose **Continue as demo user** on the sign-in screen or [open the sample workspace](https://startupminds.vercel.app/demo). The browser demo has three fictional profiles and resets on reload.
 
 | Profile | What to try |
 | --- | --- |

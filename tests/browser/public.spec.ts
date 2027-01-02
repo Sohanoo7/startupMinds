@@ -67,6 +67,19 @@ test("signed-out visitors are redirected from role pages and password reset", as
   await expect(page).toHaveURL(/\/forgot-password/);
 });
 
+test("one-click demo needs no credentials and grants no private session", async ({ page, context }) => {
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Continue as demo user" }).click();
+  await expect(page.getByRole("heading", { name: "Sample fundraising workspace" })).toBeVisible();
+  expect((await context.cookies()).some(({ name }) => /^sb-.*-auth-token/.test(name))).toBe(false);
+  expect((await context.request.get("/api/notifications")).status()).toBe(401);
+  await page.goto("/dashboard/investor");
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole("link", { name: "Continue as demo user" }).click();
+  await page.getByRole("link", { name: "Exit demo" }).click();
+  await expect(page.getByRole("heading", { name: "From first pitch to due diligence." })).toBeVisible();
+});
+
 test("public policy pages and SEO endpoints resolve", async ({ page, request }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Privacy", exact: true }).click();
